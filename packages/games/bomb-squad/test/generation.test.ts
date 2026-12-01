@@ -70,10 +70,10 @@ it("simulates each generated rule over many seeds and all difficulties", () => {
       for (const id of battery.steps) battery = toggleBattery(battery, id).state;
       expect(battery.solved).toBe(true);
       const mixer = generateMixer(difficulty, rng(seed));
-      const draft = [...mixer.vials]
-        .sort((a, b) => mixer.priority.indexOf(a.color) - mixer.priority.indexOf(b.color))
-        .slice(0, mixer.required)
-        .map((vial) => ({ vialId: vial.id, units: mixer.units }));
+      const vials = [...mixer.vials].sort((a, b) => mixer.priority.indexOf(a.color) - mixer.priority.indexOf(b.color));
+      if (mixer.variant === "last") vials.reverse();
+      if (mixer.variant === "alternate") { const remaining = [...vials]; vials.length = 0; while (remaining.length) { vials.push(remaining.shift()!); if (remaining.length) vials.push(remaining.pop()!); } }
+      const draft = vials.slice(0, mixer.required).map((vial) => ({ vialId: vial.id, units: mixer.units }));
       expect(submitMixer(mixer, draft).status).toBe("solved");
     }
 });

@@ -9,6 +9,7 @@ export interface Pour {
 export interface MixerState {
   vials: { id: string; color: WireColor; inventory: number }[];
   priority: WireColor[];
+  variant: "first" | "last" | "alternate";
   units: number;
   required: number;
   solved: boolean;
@@ -24,6 +25,8 @@ function shuffled<T>(items: readonly T[], rng: Rng) {
 }
 export function generateMixer(difficulty: Difficulty, rng: Rng): MixerState {
   const [count, required] = { easy: [3, 2], medium: [4, 3], hard: [5, 4] }[difficulty]!;
+  const roll = rng();
+  const variant = roll < .5 ? "first" : roll < .75 ? "last" : "alternate";
   return {
     vials: shuffled(colors, rng)
       .slice(0, count)
@@ -33,6 +36,7 @@ export function generateMixer(difficulty: Difficulty, rng: Rng): MixerState {
         inventory: 80 + 10 * Math.min(7, Math.floor(rng() * 8)),
       })),
     priority: shuffled(colors, rng),
+    variant,
     units: 20,
     required: required!,
     solved: false,
@@ -66,6 +70,11 @@ export function submitMixer(
   const ordered = [...state.vials].sort(
     (a, b) => state.priority.indexOf(a.color) - state.priority.indexOf(b.color),
   );
+  if (state.variant === "last") ordered.reverse();
+  if (state.variant === "alternate") {
+    const remaining = [...ordered]; ordered.length = 0;
+    while (remaining.length) { ordered.push(remaining.shift()!); if (remaining.length) ordered.push(remaining.pop()!); }
+  }
   const correct =
     draft.length === state.required &&
     draft.every((entry, i) => entry.vialId === ordered[i]?.id && entry.units === state.units);
@@ -81,6 +90,6 @@ export function projectMixerExpert(state: MixerState) {
     priority: [...state.priority],
     units: state.units,
     required: state.required,
-    rule: "Pour the highest-priority available colors in order, using the indicated units for each.",
+    rule: state.variant === "alternate" ? "Pour alternate highest- and lowest-priority available colors, starting with highest, using the indicated units for each." : `Pour the ${state.variant === "last" ? "lowest-priority" : "highest-priority"} available colors in order, using the indicated units for each.`,
   };
 }

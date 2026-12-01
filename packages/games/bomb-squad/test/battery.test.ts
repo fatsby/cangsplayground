@@ -7,6 +7,20 @@ import {
 } from "../src/modules/battery";
 
 describe("battery sequence", () => {
+  it("generates three manual-directed orderings without disclosing the sequence to the Defuser", () => {
+    for (const [roll, text] of [[0.1, "color priority"], [0.6, "reverse color priority"], [0.9, "most lights"]] as const) {
+      let state = generateBattery("hard", () => roll);
+      const manual = projectBatteryExpert(state);
+      expect(manual.rule).toContain(text);
+      const ordered = [...state.units].sort((a, b) => {
+        const priority = manual.priority.indexOf(a.color) - manual.priority.indexOf(b.color);
+        return roll === .6 ? -priority : roll === .9 ? b.lights - a.lights || priority : priority;
+      });
+      for (const unit of [...ordered, ordered[0]!]) state = toggleBattery(state, unit.id).state;
+      expect(state.solved).toBe(true);
+      expect(projectBatteryDefuser(state)).not.toHaveProperty("steps");
+    }
+  });
   it("manual directs all steps including an explicit repeated toggle in hard mode", () => {
     for (const [difficulty, count, steps] of [
       ["easy", 3, 3],

@@ -5,6 +5,7 @@ import type { WireColor } from "./wire";
 export interface BatteryState {
   units: { id: string; color: WireColor; active: boolean; lights: number }[];
   priority: WireColor[];
+  variant: "priority" | "reverse" | "lights";
   steps: string[];
   history: string[];
   solved: boolean;
@@ -29,10 +30,16 @@ export function generateBattery(difficulty: Difficulty, rng: Rng): BatteryState 
       lights: (i % 3) + 1,
     }));
   const priority = shuffled(colors, rng);
-  const ordered = [...units].sort((a, b) => priority.indexOf(a.color) - priority.indexOf(b.color));
+  const roll = rng();
+  const variant = roll < .5 ? "priority" : roll < .75 ? "reverse" : "lights";
+  const ordered = [...units].sort((a, b) => {
+    const difference = priority.indexOf(a.color) - priority.indexOf(b.color);
+    return variant === "reverse" ? -difference : variant === "lights" ? b.lights - a.lights || difference : difference;
+  });
   return {
     units,
     priority,
+    variant,
     steps: [...ordered.map((u) => u.id), ...(difficulty === "hard" ? [ordered[0]!.id] : [])],
     history: [],
     solved: false,
@@ -64,9 +71,6 @@ export function projectBatteryExpert(state: BatteryState) {
   return {
     priority: [...state.priority],
     required: state.steps.length,
-    rule:
-      state.steps.length > state.units.length
-        ? "Toggle each unit in color priority order, then toggle the highest-priority unit again."
-        : "Toggle each unit in color priority order.",
+    rule: `Toggle each unit ${state.variant === "reverse" ? "in reverse color priority order" : state.variant === "lights" ? "with most lights first, breaking ties by color priority" : "in color priority order"}${state.steps.length > state.units.length ? ", then toggle the first unit again" : ""}.`,
   };
 }
