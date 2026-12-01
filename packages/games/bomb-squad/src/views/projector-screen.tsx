@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionViewProps } from "@cangsplayground/ui";
 import type { projectSession } from "../session-view";
 import { ProjectorWall, type ProjectorTeam } from "./projector";
+import { displayPhase } from "./team-status";
 
 export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps) {
   const [now, setNow] = useState(serverNow);
@@ -52,7 +53,7 @@ export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps)
       id: team.id,
       name: group?.name ?? team.id,
       rank: team.rank,
-      phase: team.phase === "result" && team.outcome ? team.outcome : team.phase,
+      phase: displayPhase(team),
       seconds:
         team.deadline !== null && team.phase === "active"
           ? Math.max(0, Math.ceil((team.deadline - now) / 1000))

@@ -88,6 +88,7 @@
   .tp-h b {
     font: 900 2.2cqw var(--mono);
     letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
   .tp-h .rank {
     height: auto;

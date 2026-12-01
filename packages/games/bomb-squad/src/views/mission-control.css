@@ -475,3 +475,42 @@
     overflow-wrap: anywhere;
   }
 }
+.bs-host {
+  .host {
+    padding: 20px 0;
+  }
+  .tc-h b {
+    text-transform: uppercase;
+  }
+  .tc-stats .row b {
+    color: var(--c-tx);
+  }
+  .drawer-sum {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--c-tx2);
+  }
+  .alert-i > span:first-of-type {
+    min-width: 0;
+  }
+  .queue {
+    flex-wrap: wrap;
+  }
+  .queue .mem {
+    flex: 1 1 140px;
+  }
+}
+.bs-host :where(svg.ic) {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.18em;
+  flex: none;
+}
