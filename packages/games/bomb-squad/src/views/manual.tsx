@@ -28,6 +28,78 @@ const phrases: Record<Kind, string[]> = {
   ],
   mixer: ["Which vial has priority?", "How many units should I pour?"],
 };
+
+function WireDecisionTree({
+  priority,
+  rule,
+  zoom,
+}: {
+  priority: string[];
+  rule: string;
+  zoom: number;
+}) {
+  const [marks, setMarks] = useState<Record<string, boolean>>({});
+  const order = rule.includes("lowest-priority") ? [...priority].reverse() : priority;
+  const position = rule.includes("bottommost") ? "bottommost" : "uppermost";
+  const node = (id: string, x: number, y: number, label: string, lines: string[], leaf = false) => (
+    <g
+      key={id}
+      className={`node${leaf ? " leaf" : ""}`}
+      role="button"
+      tabIndex={0}
+      aria-pressed={!!marks[id]}
+      aria-label={`${label}. Toggle pencil mark`}
+      onClick={() => setMarks((old) => ({ ...old, [id]: !old[id] }))}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          setMarks((old) => ({ ...old, [id]: !old[id] }));
+        }
+      }}
+    >
+      <rect className="mark" x={x - 5} y={y - 5} width="142" height="54" rx="12" />
+      <rect x={x} y={y} width="132" height="44" rx="8" />
+      {lines.map((line, index) => (
+        <text key={line} x={x + 66} y={y + 18 + index * 13} textAnchor="middle">
+          {line}
+        </text>
+      ))}
+    </g>
+  );
+  return (
+    <svg
+      className="tree"
+      viewBox={`0 0 300 ${order.length * 82}`}
+      style={{ width: `${300 * zoom}px` }}
+    >
+      {order.map((color, index) => {
+        const y = index * 82 + 8,
+          name = color.toUpperCase();
+        return (
+          <g key={color}>
+            <path className="edge" d={`M142 ${y + 22}H164`} />
+            <text className="yes" x="144" y={y + 17}>
+              YES
+            </text>
+            {index + 1 < order.length && (
+              <>
+                <path className="edge" d={`M76 ${y + 44}V${y + 82}`} />
+                <text className="no" x="82" y={y + 67}>
+                  NO
+                </text>
+              </>
+            )}
+            {node(`q-${color}`, 10, y, `Any ${name} strip intact?`, [
+              `Any ${name}`,
+              "strip intact?",
+            ])}
+            {node(`a-${color}`, 164, y, `Cut ${position} ${name}`, [`Cut ${position}`, name], true)}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 export function ManualReader({
   number,
   kind,
@@ -157,15 +229,29 @@ export function ManualReader({
         ) : (
           <>
             <div className="sheet">
-              <h3>DECISION TREE</h3>
-              <button
-                className="manual-node"
-                aria-pressed={activeMark}
-                onClick={() => setMark({ revision, value: !activeMark })}
-              >
-                {manual.rule}
-              </button>
-              <p className="hint">Mark a branch locally as you discuss it.</p>
+              <h3>{kind === "wire" ? "FOR EACH STEP · DECISION TREE" : "DECISION TREE"}</h3>
+              {kind === "wire" ? (
+                <>
+                  <WireDecisionTree
+                    key={revision}
+                    priority={manual.priority}
+                    rule={manual.rule}
+                    zoom={zoom}
+                  />
+                  <p className="hint">Tap a box to pencil-mark it. Marks are yours only.</p>
+                </>
+              ) : (
+                <>
+                  <button
+                    className="manual-node"
+                    aria-pressed={activeMark}
+                    onClick={() => setMark({ revision, value: !activeMark })}
+                  >
+                    {manual.rule}
+                  </button>
+                  <p className="hint">Mark a branch locally as you discuss it.</p>
+                </>
+              )}
             </div>
             <div className="sheet">
               <h3>PRIORITY TABLE</h3>
