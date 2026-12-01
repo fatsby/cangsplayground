@@ -1,22 +1,12 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { Pour, projectMixerDefuser } from "../../modules/mixer";
-import type { WireColor } from "../../modules/wire";
+import { HudIcon } from "../icons";
+import { CHAMBER_CAPACITY, ChamberArt, VialArt, VialDefs } from "../vial-art";
+import { VIAL_GLYPH } from "../symbol-glyph";
+import { DOSE_STEP, RecipeLadder } from "./mixer-recipe";
 import "../base.css";
 import "./mixer.css";
 
-const colors: Record<WireColor, string> = {
-  red: "#F05252",
-  blue: "#4C8DFF",
-  yellow: "#F5C431",
-  green: "#2FBF71",
-  white: "#E5E7EB",
-};
-const shapes = [
-  "M16 4H44V12H41V100A11 11 0 0 1 19 100V12H16Z",
-  "M23 4H37V12H35V54A28 28 0 1 1 25 54V12H23Z",
-  "M23 4H37V12H35V44L54 104A6 6 0 0 1 48 112H12A6 6 0 0 1 6 104L25 44V12H23Z",
-  "M24 4H36V12H35V26L48 36V108A4 4 0 0 1 44 112H16A4 4 0 0 1 12 108V36L25 26V12H24Z",
-];
 type MixerView = ReturnType<typeof projectMixerDefuser>;
 export function MixerWorkspace({
   state,
@@ -25,6 +15,7 @@ export function MixerWorkspace({
   onSubmit,
   pending = false,
   reducedMotion = false,
+  rejected = false,
 }: {
   state: MixerView;
   draft: Pour[];
@@ -32,6 +23,8 @@ export function MixerWorkspace({
   onSubmit: (draft: Pour[]) => void;
   pending?: boolean;
   reducedMotion?: boolean;
+  /** The server just rejected a submitted mixture; the chamber stays murky until the draft changes. */
+  rejected?: boolean;
 }) {
   const uid = useId();
   const [selected, setSelected] = useState<string | null>(null);
@@ -39,7 +32,8 @@ export function MixerWorkspace({
   const [pick, setPick] = useState<number | null>(null);
   const [pouring, setPouring] = useState(false);
   const timer = useRef<number | null>(null);
-  const drag = useRef<number | null>(null);
+  const [murky, setMurky] = useState(false);
+  const [risen, setRisen] = useState<number | null>(null);
   const vialElements = useRef(new Map<string, HTMLButtonElement>());
   const beakerElement = useRef<HTMLDivElement>(null);
   useEffect(
@@ -52,14 +46,21 @@ export function MixerWorkspace({
   const vial = state.vials.find((item) => item.id === selected);
   const used = (id: string) =>
     draft.filter((item) => item.vialId === id).reduce((sum, item) => sum + item.units, 0);
-  const room = 150 - total;
+  const room = CHAMBER_CAPACITY - total;
   const available = vial ? vial.inventory - used(vial.id) : 0;
   const max = Math.min(available, room);
   const locked = pending || state.solved || pouring;
-  const change = (next: Pour[]) => onDraftChange(next);
+  useEffect(() => {
+    if (rejected) setMurky(true);
+  }, [rejected]);
+  const change = (next: Pour[]) => {
+    setMurky(false);
+    onDraftChange(next);
+  };
   const pour = () => {
-    if (!vial || dose > max || dose < 10 || locked) return;
+    if (!vial || dose > max || dose < DOSE_STEP || locked) return;
     const next = [...draft, { vialId: vial.id, units: dose }];
+    setRisen(next.length - 1);
     if (reducedMotion) change(next);
     else {
       const element = vialElements.current.get(vial.id);
@@ -95,14 +96,31 @@ export function MixerWorkspace({
     change(next);
     setPick(to);
   };
+  const layers = draft.flatMap((entry) => {
+    const item = state.vials.find((v) => v.id === entry.vialId);
+    return item ? [{ color: item.color, units: entry.units }] : [];
+  });
+  const canPour = !!vial && !locked && dose >= DOSE_STEP && dose <= max;
+  let pourLabel = "POUR";
+  if (vial)
+    pourLabel =
+      room < DOSE_STEP
+        ? "CHAMBER FULL"
+        : max < DOSE_STEP
+          ? `VIAL ${vial.id} EMPTY`
+          : `POUR ${dose}u OF ${vial.id}`;
   return (
     <div className="bs-game">
-      <div className="shelf" style={{ "--n": state.vials.length } as CSSProperties}>
+      <VialDefs />
+      <div
+        className="shelf"
+        style={{ "--n": state.vials.length } as CSSProperties}
+        role="group"
+        aria-label="Vials"
+      >
         {state.vials.map((item, i) => {
-          const availableUnits = item.inventory - used(item.id),
-            path = shapes[i % shapes.length]!;
-          const top = 112 - (Math.max(0, availableUnits) / 150) * 78;
-          const clip = `${uid}-${i}`;
+          const availableUnits = item.inventory - used(item.id);
+          const isSelected = selected === item.id;
           return (
             <button
               className="vial"
@@ -112,241 +130,148 @@ export function MixerWorkspace({
               }}
               key={item.id}
               disabled={locked}
-              aria-pressed={selected === item.id}
-              aria-label={`Vial ${item.id}, ${item.color.toUpperCase()}, ${availableUnits} units left`}
+              aria-pressed={isSelected}
+              aria-label={`Vial ${item.id}, ${item.color} ${VIAL_GLYPH[item.color]} symbol, ${availableUnits} units left${isSelected ? `, selected, dose ${dose} units. Arrow keys change dose` : ""}`}
               onClick={() => {
                 setSelected(item.id);
-                setDose(10);
+                setDose(DOSE_STEP);
               }}
               onKeyDown={(event) => {
-                if (selected !== item.id || locked) return;
+                if (!isSelected || locked) return;
                 if (event.key === "ArrowUp" || event.key === "ArrowRight") {
                   event.preventDefault();
-                  setDose((value) => Math.min(max, value + 10));
+                  setDose((value) => Math.min(max, value + DOSE_STEP));
                 }
                 if (event.key === "ArrowDown" || event.key === "ArrowLeft") {
                   event.preventDefault();
-                  setDose((value) => Math.max(10, value - 10));
+                  setDose((value) => Math.max(DOSE_STEP, value - DOSE_STEP));
                 }
               }}
             >
               <svg viewBox="0 0 60 120" aria-hidden="true">
-                <defs>
-                  <clipPath id={clip}>
-                    <path d={path} />
-                  </clipPath>
-                </defs>
-                <path d={path} fill="rgba(255,255,255,.06)" />
-                <g clipPath={`url(#${clip})`}>
-                  <rect x="0" y={top} width="60" height={121 - top} fill={colors[item.color]} />
-                  <ellipse cx="30" cy={top} rx="30" ry="2.5" fill="rgba(255,255,255,.4)" />
-                  <rect x="17" y="8" width="4" height="104" fill="rgba(255,255,255,.2)" />
-                </g>
-                <path d={path} fill="none" stroke="rgba(226,232,240,.8)" strokeWidth="2" />
-                <rect x="21" y="0" width="18" height="8" rx="2" fill="#64748B" />
+                <VialArt
+                  clipId={`${uid}-v${i}`}
+                  color={item.color}
+                  amount={availableUnits}
+                  dose={isSelected ? dose : 0}
+                  shape={i}
+                />
               </svg>
               <span className="vtag">
                 <span className="id">{item.id}</span>
                 {item.color.toUpperCase()}
               </span>
-              <span className="vamt">
+              <span className={`vamt${availableUnits === 0 ? " zero" : ""}`}>
                 <b>{availableUnits}</b>u
               </span>
             </button>
           );
         })}
       </div>
-      <div className="dose" role="group" aria-label="Dose">
-        <button
-          className="sbtn"
-          aria-label="Less, minus 10 units"
-          disabled={!vial || dose <= 10 || locked}
-          onClick={() => setDose(dose - 10)}
-        >
-          −
-        </button>
-        <div className="dose-read" aria-live="polite">
-          <b>
-            {vial ? dose : "—"}
-            <small style={{ fontSize: 14 }}>u</small>
-          </b>
-          <small>{vial ? `DOSE OF ${vial.id} · ${vial.color.toUpperCase()}` : "TAP A VIAL"}</small>
-        </div>
-        <button
-          className="sbtn"
-          aria-label="More, plus 10 units"
-          disabled={!vial || dose + 10 > max || locked}
-          onClick={() => setDose(dose + 10)}
-        >
-          +
-        </button>
-      </div>
-      <button className="pbtn pour-btn" disabled={!vial || dose > max || locked} onClick={pour}>
-        {vial ? `POUR ${dose}u OF ${vial.id}` : "POUR"}
-      </button>
+      {!state.solved && (
+        <>
+          <div className="dose" role="group" aria-label="Dose">
+            <button
+              className="sbtn"
+              aria-label={`Less, minus ${DOSE_STEP} units`}
+              disabled={!vial || dose <= DOSE_STEP || locked}
+              onClick={() => setDose(dose - DOSE_STEP)}
+            >
+              −
+            </button>
+            <div className="dose-read" aria-live="polite">
+              <b>
+                {vial ? dose : "—"}
+                <small style={{ fontSize: 14 }}>u</small>
+              </b>
+              <small>
+                {vial ? `DOSE OF ${vial.id} · ${vial.color.toUpperCase()}` : "TAP A VIAL"}
+              </small>
+            </div>
+            <button
+              className="sbtn"
+              aria-label={`More, plus ${DOSE_STEP} units`}
+              disabled={!vial || dose + DOSE_STEP > max || locked}
+              onClick={() => setDose(dose + DOSE_STEP)}
+            >
+              +
+            </button>
+          </div>
+          <button className="pbtn pour-btn" disabled={!canPour} onClick={pour}>
+            <HudIcon name="pour" />
+            {pourLabel}
+          </button>
+        </>
+      )}
       <div className={`bench${pouring ? " pouring" : ""}`}>
         <div className="beaker" ref={beakerElement}>
-          <svg viewBox="0 0 170 205" aria-label="Mixing chamber" role="img">
-            <defs>
-              <clipPath id={`${uid}-chamber`}>
-                <path d="M24 18H146V186A14 14 0 0 1 132 200H38A14 14 0 0 1 24 186Z" />
-              </clipPath>
-            </defs>
-            <path
-              d="M18 10H152V18H146V186A14 14 0 0 1 132 200H38A14 14 0 0 1 24 186V18H18Z"
-              fill="rgba(255,255,255,.05)"
-            />
-            {pouring && vial && (
-              <rect
-                className="stream"
-                x="80"
-                y="0"
-                width="10"
-                height={200 - (total / 150) * 160}
-                fill={colors[vial.color]}
-              />
-            )}
-            <g clipPath={`url(#${uid}-chamber)`}>
-              {draft.map((entry, i) => {
-                const item = state.vials.find((v) => v.id === entry.vialId);
-                const y =
-                  200 -
-                  (draft.slice(0, i + 1).reduce((sum, layer) => sum + layer.units, 0) / 150) * 160;
-                return (
-                  <g className="layer" key={i} onClick={() => setPick(i)}>
-                    <rect
-                      x="0"
-                      y={y}
-                      width="170"
-                      height={(entry.units / 150) * 160}
-                      fill={item ? colors[item.color] : "transparent"}
-                    />
-                    <rect x="0" y={y} width="170" height="1.5" fill="rgba(0,0,0,.45)" />
-                  </g>
-                );
-              })}
-              <rect x="30" y="20" width="6" height="176" fill="rgba(255,255,255,.15)" />
-            </g>
-            <path
-              d="M18 10H152V18H146V186A14 14 0 0 1 132 200H38A14 14 0 0 1 24 186V18H18Z"
-              fill="none"
-              stroke="rgba(226,232,240,.85)"
-              strokeWidth="2.5"
+          <svg viewBox="-2 -2 174 206" aria-label="Mixing chamber" role="img">
+            <ChamberArt
+              clipId={`${uid}-chamber`}
+              layers={layers}
+              interactive
+              picked={pick}
+              risen={reducedMotion ? null : risen}
+              stream={pouring && vial ? vial.color : null}
+              fail={murky}
+              solved={state.solved}
+              onPick={setPick}
             />
           </svg>
-          <span className="total">
-            <b>{total}</b> / 150u
+          <span className="total" aria-live="polite">
+            TOTAL <b>{total}</b> / {CHAMBER_CAPACITY}u
           </span>
         </div>
-        <div>
-          {draft.length ? (
-            <ol className="ladder" aria-label="Recipe draft, in pour order">
-              {draft.map((entry, i) => (
-                <li
-                  key={i}
-                  draggable={!locked}
-                  onDragStart={() => {
-                    drag.current = i;
-                  }}
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    if (drag.current !== null) reorder(drag.current, i);
-                    drag.current = null;
-                  }}
-                >
-                  <button className="rung" aria-pressed={pick === i} onClick={() => setPick(i)}>
-                    <span className="ord">{i + 1}</span>
-                    <span aria-hidden="true">⋮⋮</span>
-                    <span>{entry.vialId}</span>
-                    <b>{entry.units}u</b>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <div className="ladder-empty">
-              ORDER SHOWS HERE
-              <br />
-              1st pour = bottom layer
-            </div>
-          )}
-          {pick !== null && draft[pick] && (
-            <div className="tools">
-              <button
-                aria-label="Move layer up"
-                disabled={pick === 0 || locked}
-                onClick={() => reorder(pick, pick - 1)}
-              >
-                ↑
-              </button>
-              <button
-                aria-label="Move layer down"
-                disabled={pick === draft.length - 1 || locked}
-                onClick={() => reorder(pick, pick + 1)}
-              >
-                ↓
-              </button>
-              <button
-                aria-label="Decrease layer"
-                disabled={draft[pick]!.units <= 10 || locked}
-                onClick={() =>
-                  change(
-                    draft.map((entry, i) =>
-                      i === pick ? { ...entry, units: entry.units - 10 } : entry,
-                    ),
-                  )
-                }
-              >
-                −
-              </button>
-              <button
-                aria-label="Increase layer"
-                disabled={
-                  room < 10 ||
-                  state.vials.find((v) => v.id === draft[pick]!.vialId)!.inventory -
-                    used(draft[pick]!.vialId) <
-                    10 ||
-                  locked
-                }
-                onClick={() =>
-                  change(
-                    draft.map((entry, i) =>
-                      i === pick ? { ...entry, units: entry.units + 10 } : entry,
-                    ),
-                  )
-                }
-              >
-                +
-              </button>
-              <button
-                aria-label="Remove layer"
-                disabled={locked}
-                onClick={() => {
-                  change(draft.filter((_, i) => i !== pick));
-                  setPick(null);
-                }}
-              >
-                ×
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="mix-actions">
-        <button
-          disabled={!draft.length || locked}
-          onClick={() => {
-            change([]);
+        <RecipeLadder
+          draft={draft}
+          vials={state.vials.map((item, i) => ({ id: item.id, color: item.color, shape: i }))}
+          picked={pick}
+          locked={locked}
+          room={room}
+          availableOf={(id) => state.vials.find((v) => v.id === id)!.inventory - used(id)}
+          onPick={setPick}
+          onMove={reorder}
+          onAmount={(index, delta) =>
+            change(
+              draft.map((entry, i) =>
+                i === index ? { ...entry, units: entry.units + delta } : entry,
+              ),
+            )
+          }
+          onRemove={(index) => {
+            change(draft.filter((_, i) => i !== index));
             setPick(null);
           }}
-        >
-          CLEAR
-        </button>
-        <button className="pbtn" disabled={!draft.length || locked} onClick={() => onSubmit(draft)}>
-          SUBMIT
-        </button>
+        />
       </div>
+      {state.solved ? (
+        <div className="solved-plate solved-pop">
+          <HudIcon name="lock" />
+          MIXTURE STABILIZED
+        </div>
+      ) : (
+        <div className="mix-actions">
+          <button
+            className="gbtn"
+            disabled={!draft.length || locked}
+            onClick={() => {
+              change([]);
+              setPick(null);
+            }}
+          >
+            <HudIcon name="trash" />
+            CLEAR
+          </button>
+          <button
+            className="pbtn"
+            disabled={!draft.length || locked}
+            onClick={() => onSubmit(draft)}
+          >
+            <HudIcon name="lock" />
+            SEAL &amp; SUBMIT
+          </button>
+        </div>
+      )}
     </div>
   );
 }

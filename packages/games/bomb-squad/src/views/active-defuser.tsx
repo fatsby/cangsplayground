@@ -124,6 +124,7 @@ export function ActiveDefuser({
         onSubmit={(draft) => action({ kind: "mixer", draft })}
         pending={pending}
         reducedMotion={reducedMotion}
+        rejected={feedback?.id === module.id && feedback.kind === "mixer"}
       />
     );
   return (
@@ -240,6 +241,7 @@ export function ActiveDefuser({
           </div>
           {feedback?.id === module.id && (
             <div className="flag bad" role="status">
+              <HudIcon name="x" />
               {feedback.kind === "maze"
                 ? "Blocked — position kept"
                 : feedback.kind === "mixer"
