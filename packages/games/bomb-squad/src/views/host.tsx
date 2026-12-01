@@ -156,7 +156,11 @@ export function HostSessionPanel({
                       role="img"
                       aria-label={`${team.group?.name ?? team.id} time left ${clock(team.remaining)}`}
                     >
-                      <b>{team.phase === "active" ? clock(team.remaining) : "—"}</b>
+                      <b>
+                        {team.phase === "active" || team.pausedRemaining !== null
+                          ? clock(team.remaining)
+                          : "—"}
+                      </b>
                     </div>
                     <div className="tc-stats">
                       <div className="row">
@@ -185,7 +189,7 @@ export function HostSessionPanel({
                   <div className="tc-acts">
                     <button
                       className="hb"
-                      disabled={busy || team.phase !== "active"}
+                      disabled={busy || !["volunteer", "reveal", "active"].includes(team.phase)}
                       onClick={() =>
                         void hostAct?.({
                           type: "bomb:team-pause",

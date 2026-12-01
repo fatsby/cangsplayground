@@ -376,7 +376,7 @@ export function PlayerSessionScreen({
         })}
         volunteers={team.volunteers}
         onVolunteer={volunteer}
-        pending={pending}
+        pending={pending || team.pausedRemaining !== null}
       />
     );
   else if (team.phase === "reveal" && "role" in team && team.role && team.defuser) {
@@ -488,6 +488,11 @@ export function PlayerSessionScreen({
             <HudIcon name="gear" />
           </button>
         </div>
+        {team?.pausedRemaining != null && (
+          <div className="hud-banner paused" role="status">
+            HOST PAUSED YOUR TEAM · TIMER FROZEN
+          </div>
+        )}
       </div>
       {content}
       {settings && (

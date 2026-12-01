@@ -13,6 +13,37 @@ import {
 } from "../../../packages/games/bomb-squad/src/session";
 import { projectSession } from "../../../packages/games/bomb-squad/src/session-view";
 
+it("freezes volunteer controls during a team pause", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  const start = startSession(validateConfig({}).data!, [{ id: "g", roster: ["a", "b", "c"] }], 0);
+  const paused = setTeamPaused(start, "g", true, "pause-volunteer", 4000);
+  const lobby = {
+    players: ["a", "b", "c"].map((id) => ({ id, name: id })),
+    groups: [{ id: "g", name: "Alpha" }],
+  } as unknown as LobbyView;
+  const props = {
+    session: { shared: projectSession(paused, { kind: "player", playerId: "a" }) },
+    lobby,
+    me: { playerId: "a", name: "a", groupId: "g" },
+    serverNow: () => 50000,
+    act: vi.fn(),
+  } as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
+  await act(async () => root.render(<PlayerSessionScreen {...props} />));
+  expect(el.textContent).toContain("HOST PAUSED YOUR TEAM");
+  expect(el.querySelector('[role="timer"]')?.getAttribute("aria-label")).toContain("6 seconds");
+  expect(
+    [...el.querySelectorAll("button")].find((button) =>
+      button.textContent?.includes("I'LL BE THE DEFUSER"),
+    )?.disabled,
+  ).toBe(true);
+  await act(async () => root.unmount());
+  el.remove();
+  Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+});
+
 it("shows the frozen team timer and disables module actions while paused", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const el = document.createElement("div");

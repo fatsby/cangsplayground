@@ -11,6 +11,36 @@ const groups = [
 ];
 const rng = () => 0.4;
 describe("session lifecycle", () => {
+  it("freezes volunteer and reveal deadlines without accepting volunteer changes", () => {
+    const start = startSession(config, groups, 0);
+    const paused = setTeamPaused(start, "a", true, "vol-pause", 4000);
+    expect(paused.teams[0]).toMatchObject({
+      phase: "volunteer",
+      deadline: null,
+      pausedRemaining: 6000,
+    });
+    expect(
+      sessionAction(
+        paused,
+        "a1",
+        { type: "volunteer", willing: true, actionId: "v-paused", attempt: 0 },
+        4500,
+        rng,
+      ),
+    ).toBe(paused);
+    const resumed = setTeamPaused(paused, "a", false, "vol-resume", 10000);
+    expect(resumed.teams[0]!.deadline).toBe(16000);
+    const reveal = settleSession(resumed, 16000, rng);
+    const revealPaused = setTeamPaused(reveal, "a", true, "reveal-pause", 18000);
+    expect(revealPaused.teams[0]).toMatchObject({
+      phase: "reveal",
+      deadline: null,
+      pausedRemaining: 3000,
+    });
+    const revealResumed = setTeamPaused(revealPaused, "a", false, "reveal-resume", 30000);
+    expect(revealResumed.teams[0]!.deadline).toBe(33000);
+    expect(settleSession(revealResumed, 33000, rng).teams[0]!.phase).toBe("active");
+  });
   it("freezes one active team while the other team and session continue", () => {
     const durationConfig = validateConfig({
       sessionMode: "duration",

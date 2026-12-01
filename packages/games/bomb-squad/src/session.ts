@@ -86,7 +86,7 @@ export function startSession(
     })),
   };
 }
-/** Team pause freezes only its active bomb; the session and other teams continue. */
+/** Team pause freezes its timed phase; the session and other teams continue. */
 export function setTeamPaused(
   session: Session,
   teamId: string,
@@ -104,7 +104,7 @@ export function setTeamPaused(
     return session;
   const index = session.teams.findIndex((team) => team.id === teamId);
   const team = session.teams[index];
-  if (!team || team.phase !== "active") return session;
+  if (!team || !["volunteer", "reveal", "active"].includes(team.phase)) return session;
   if (pause ? team.deadline === null || team.deadline <= now : team.pausedRemaining === null)
     return session;
   const teams = [...session.teams];
