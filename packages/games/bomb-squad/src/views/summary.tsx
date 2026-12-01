@@ -20,7 +20,7 @@ export function TeamSummary({
   history: {
     attempt: number;
     difficulty: string;
-    outcome: "defused" | "exploded";
+    outcome: "defused" | "exploded" | "incomplete";
     points: number;
     solved: number;
   }[];

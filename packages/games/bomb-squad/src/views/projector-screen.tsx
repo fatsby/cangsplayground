@@ -54,7 +54,7 @@ export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps)
       name: group?.name ?? team.id,
       rank: team.rank,
       phase:
-        team.pausedRemaining !== null
+        team.pausedRemaining !== null || view.globalPaused
           ? "paused"
           : team.phase === "result" && team.outcome
             ? team.outcome
@@ -62,7 +62,7 @@ export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps)
       seconds:
         team.pausedRemaining !== null
           ? Math.ceil(team.pausedRemaining / 1000)
-          : team.deadline !== null && team.phase === "active"
+          : team.globalRemaining !== null ? Math.ceil(team.globalRemaining / 1000) : team.deadline !== null && team.phase === "active"
             ? Math.max(0, Math.ceil((team.deadline - now) / 1000))
             : 0,
       duration: team.duration,
@@ -81,7 +81,7 @@ export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps)
   return (
     <ProjectorWall
       teams={teams}
-      elapsed={Math.max(0, Math.floor((now - view.startedAt) / 1000))}
+      elapsed={Math.max(0, Math.floor(((view.globalPausedAt ?? now) - view.startedAt) / 1000))}
       final={view.ended}
       aggregate={view.aggregate}
       banner={events[0]}

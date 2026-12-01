@@ -9,6 +9,29 @@ describe("Bomb Squad integration foundation", () => {
   it("registers Bomb Squad in the server catalog", () => {
     expect(registry.get("bomb-squad")).toBe(bombSquad);
   });
+  it("admits a waiting player at volunteer lock and applies host role and manual changes through the lobby", () => {
+    let now = 0;
+    const manager = new LobbyManager({ seed: 9, now: () => now });
+    const lobby = manager.create();
+    const players = Array.from({ length: 3 }, (_, i) => manager.join(lobby.code, `Member ${i}`).player);
+    lobby.assign("count", 1); lobby.selectGame(bombSquad.id); lobby.control("prepare");
+    const newcomer = manager.join(lobby.code, "New member").player;
+    const teamId = (lobby.game!.shared as Session).teams[0]!.id;
+    const manage = (kind: string, actionId: string, extra: Record<string, string> = {}) => lobby.hostAction({ type: "bomb:manage", payload: { kind, teamId, actionId, ...extra } });
+    manage("admit", "admit-1", { playerId: newcomer.id });
+    expect((lobby.game!.shared as Session).teams[0]!.roster).toContain(newcomer.id);
+    expect(() => lobby.action(newcomer.id, { type: "bomb:volunteer", payload: { actionId: "v", attempt: 0, willing: true } })).not.toThrow();
+    now = 15000; for (const deadline of lobby.sharedDeadlines()) lobby.expireSharedDeadline(lobby.game!, deadline);
+    const before = (lobby.game!.shared as Session).teams[0]!, replacement = players.find(player => player.id !== before.defuser)!;
+    manage("replace", "replace-1", { playerId: replacement.id });
+    const after = (lobby.game!.shared as Session).teams[0]!;
+    expect(after.defuser).toBe(replacement.id);
+    expect(after.bomb!.modules.every(module => module.owner !== replacement.id)).toBe(true);
+    const module = after.bomb!.modules[0]!, expert = players.find(player => player.id !== replacement.id)!;
+    manage("reassign", "assign-1", { playerId: expert.id, moduleId: module.id });
+    expect((lobby.game!.shared as Session).teams[0]!.bomb!.modules.find(item => item.id === module.id)!.owner).toBe(expert.id);
+    expect(() => lobby.action(newcomer.id, { type: "bomb:manage", payload: { kind: "disband", teamId, actionId: "forbidden" } })).toThrow();
+  });
   it("uses real lobby deadlines and token reconnect while filtering private state", () => {
     let now = 0;
     registry.set(bombSquad.id, bombSquad);

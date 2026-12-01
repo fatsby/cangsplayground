@@ -14,9 +14,7 @@ function InspectContents({ puzzle }: { puzzle: Module }) {
   switch (puzzle.kind) {
     case "wire": {
       const s = puzzle.state,
-        order = [...s.strips]
-          .sort((a, b) => s.priority.indexOf(a.color) - s.priority.indexOf(b.color))
-          .slice(0, s.required);
+        order = s.strips.map((strip, index) => ({ strip, index })).filter(item => !item.strip.cut).sort((a, b) => { const diff = s.priority.indexOf(a.strip.color) - s.priority.indexOf(b.strip.color); return (s.variant === "last" ? -diff : diff) || (s.variant === "bottom" ? b.index - a.index : a.index - b.index); }).map(item => item.strip).slice(0, s.required - s.strips.filter(strip => strip.cut).length);
       return (
         <>
           <b>WIRE CUTTING</b>
@@ -36,7 +34,9 @@ function InspectContents({ puzzle }: { puzzle: Module }) {
     }
     case "keypad": {
       const s = puzzle.state,
-        order = [...s.layout].sort((a, b) => s.priority.indexOf(a) - s.priority.indexOf(b));
+        order = [...s.layout].filter(item => !s.completed.includes(item)).sort((a, b) => s.priority.indexOf(a) - s.priority.indexOf(b));
+      if (s.variant === "last") order.reverse();
+      if (s.variant === "alternate") { const rest = [...order]; order.length = 0; let reverse = s.completed.length % 2 === 1; while (rest.length) { order.push(reverse ? rest.pop()! : rest.shift()!); reverse = !reverse; } }
       return (
         <>
           <b>KEYPAD</b>
@@ -55,13 +55,13 @@ function InspectContents({ puzzle }: { puzzle: Module }) {
       );
     case "mixer": {
       const s = puzzle.state,
-        order = [...s.vials]
-          .sort((a, b) => s.priority.indexOf(a.color) - s.priority.indexOf(b.color))
-          .slice(0, s.required);
+        order = [...s.vials].sort((a, b) => s.priority.indexOf(a.color) - s.priority.indexOf(b.color));
+      if (s.variant === "last") order.reverse();
+      if (s.variant === "alternate") { const rest = [...order]; order.length = 0; while (rest.length) { order.push(rest.shift()!); if (rest.length) order.push(rest.pop()!); } }
       return (
         <>
           <b>CHEMICAL MIXER</b>
-          <div>Solution: {order.map((vial) => `${vial.id} ${s.units}u`).join(" → ")}</div>
+          <div>Solution: {order.slice(0, s.required).map((vial) => `${vial.id} ${s.units}u`).join(" → ")}</div>
         </>
       );
     }
@@ -116,9 +116,9 @@ export function HostSessionPanel({
       id: team.id,
       name: group?.name ?? team.id,
       rank: team.rank,
-      phase: displayPhase(team),
+      phase: team.pausedRemaining !== null || view.globalPaused ? "paused" : displayPhase(team),
       remaining:
-        team.phase === "active" && team.deadline !== null
+        team.pausedRemaining !== null ? Math.ceil(team.pausedRemaining / 1000) : team.globalRemaining !== null ? Math.ceil(team.globalRemaining / 1000) : team.phase === "active" && team.deadline !== null
           ? Math.max(0, Math.ceil((team.deadline - now) / 1000))
           : 0,
       duration: team.duration,
@@ -130,11 +130,16 @@ export function HostSessionPanel({
       maxStrikes: team.maxStrikes,
       points: team.points,
       defuserId: team.defuser ?? undefined,
-      members: (group?.playerIds ?? []).flatMap((id) => playerById(id) ?? []),
+      members: ("roster" in team && team.roster ? team.roster : group?.playerIds ?? []).flatMap((id) => playerById(id) ?? []),
     };
     return { team, card };
   });
   const current = teams.find(({ card }) => card.id === drawer);
+  const manage = (kind: "admit" | "override" | "replace" | "reassign" | "disband", teamId: string, extra: { playerId?: string; moduleId?: string } = {}) => void hostAct?.({ type: "bomb:manage", payload: { kind, teamId, actionId: crypto.randomUUID(), ...extra } });
+  const choosePlayer = (candidates: PlayerSummary[], message: string) => {
+    const name = window.prompt(`${message}\n${candidates.map(player => player.name).join(", ")}`);
+    return candidates.find(player => player.name.toLowerCase() === name?.trim().toLowerCase());
+  };
   const alerts: HostAlert[] = [
     ...teams.flatMap(({ card }) =>
       card.members
@@ -169,7 +174,7 @@ export function HostSessionPanel({
           <h1>Mission Control</h1>
           <div className="kpi">
             <small>Session elapsed</small>
-            <b>{clockText((now - view.startedAt) / 1000)}</b>
+            <b>{clockText(((view.globalPausedAt ?? now) - view.startedAt) / 1000)}</b>
           </div>
           <div className="kpi">
             <small>Players · teams</small>
@@ -182,11 +187,11 @@ export function HostSessionPanel({
             <b>{view.aggregate.defused}</b>
           </div>
           <div className="acts">
-            <button className="hb" disabled>
+            <button className="hb" disabled={busy || view.ended} onClick={() => void hostAct?.({ type: "bomb:global-pause", payload: { pause: !view.globalPaused, actionId: crypto.randomUUID() } })}>
               <HudIcon name="pause" />
-              Pause all
+              {view.globalPaused ? "Resume all" : "Pause all"}
             </button>
-            <button className="hb danger" disabled>
+            <button className="hb danger" disabled={busy || view.ended} onClick={() => { if (window.confirm("End the session? Unfinished bombs receive 0 points.")) void hostAct?.({ type: "bomb:end-session", payload: { actionId: crypto.randomUUID() } }); }}>
               End session
             </button>
           </div>
@@ -194,14 +199,14 @@ export function HostSessionPanel({
         <div className="host-grid">
           <section aria-label="Teams">
             <div className="tcards">
-              {teams.map(({ card }) => (
-                <HostTeamCard key={card.id} team={card} onManage={() => setDrawer(card.id)} />
+              {teams.map(({ card, team }) => (
+                <HostTeamCard key={card.id} team={card} individuallyPaused={team.pausedRemaining !== null} onPause={!busy && ["volunteer", "reveal", "active"].includes(team.phase) ? () => void hostAct?.({ type: "bomb:team-pause", payload: { teamId: team.id, pause: team.pausedRemaining === null, actionId: crypto.randomUUID() } }) : undefined} onManage={() => setDrawer(card.id)} />
               ))}
             </div>
           </section>
           <aside className="side">
             <AttentionPanel alerts={alerts} />
-            <WaitingPanel players={waiting} />
+            <WaitingPanel players={waiting} onAuto={(playerId) => { const target = teams.filter(({ team }) => team.phase === "volunteer" && "roster" in team && team.roster && team.roster.length < ((session.config as { maxTeamSize?: number } | null)?.maxTeamSize ?? 5)).sort((a, b) => a.card.members.length - b.card.members.length)[0]; if (target) manage("admit", target.card.id, { playerId }); }} onAssign={(playerId) => { const name = window.prompt(`Assign to team: ${teams.map(item => item.card.name).join(", ")}`); const target = teams.find(item => item.card.name.toLowerCase() === name?.trim().toLowerCase()); if (target) manage("admit", target.card.id, { playerId }); }} />
           </aside>
         </div>
         {current && (
@@ -257,10 +262,10 @@ export function HostSessionPanel({
                 </div>
               ))}
               <div style={{ display: "grid", gap: 8 }}>
-                <button className="hb" disabled>
+                <button className="hb" disabled={busy || current.team.phase !== "active"} onClick={() => { const player = choosePlayer(current.card.members.filter(item => item.id !== current.card.defuserId), "Choose a new Defuser by name"); if (player && window.confirm("The replacement may already know private information. Continue?")) manage("replace", current.card.id, { playerId: player.id }); }}>
                   Replace Defuser…
                 </button>
-                <button className="hb" disabled>
+                <button className="hb" disabled={busy || current.team.phase !== "active"} onClick={() => { const number = window.prompt("Module number to reassign"); const module = "moduleSummaries" in current.team && current.team.moduleSummaries?.find(item => item.number === Number(number)); const player = choosePlayer(current.card.members.filter(item => item.id !== current.card.defuserId), "Choose the new Expert by name"); if (module && player && window.confirm("The previous Expert may retain private information. Continue?")) manage("reassign", current.card.id, { playerId: player.id, moduleId: module.id }); }}>
                   Reassign a manual…
                 </button>
                 <button
@@ -279,7 +284,7 @@ export function HostSessionPanel({
                 >
                   Force next bomb
                 </button>
-                <button className="hb" disabled>
+                <button className="hb" disabled={busy || current.card.members.length < 2 || !["waiting", "result"].includes(current.team.phase) || view.globalPaused} onClick={() => manage("override", current.card.id)}>
                   Allow continue with 2+
                 </button>
                 {"moduleSummaries" in current.team &&
@@ -306,7 +311,7 @@ export function HostSessionPanel({
                       </button>
                     ),
                   )}
-                <button className="hb danger" disabled>
+                <button className="hb danger" disabled={busy} onClick={() => { if (window.confirm("Disband this team and move its members to the waiting queue?")) { manage("disband", current.card.id); setDrawer(null); } }}>
                   Disband team…
                 </button>
               </div>

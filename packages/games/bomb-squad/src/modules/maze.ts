@@ -67,12 +67,14 @@ export function generateMaze(difficulty: Difficulty, rng: Rng): MazeState {
   const randomIndex = (length: number) =>
     Math.max(0, Math.min(length - 1, Math.floor(rng() * length)));
   for (let attempt = 0; attempt < 16; attempt++) {
+    const family = randomIndex(3);
     const start = points[randomIndex(points.length)]!;
     const visited = new Set([key(start)]);
     const stack = [start];
     const open = new Set<string>();
     while (stack.length) {
-      const point = stack[stack.length - 1]!;
+      const stackIndex = family === 1 ? randomIndex(stack.length) : stack.length - 1;
+      const point = stack[stackIndex]!;
       const options = directions
         .map((step) => ({ x: point.x + step.x, y: point.y + step.y }))
         .filter(
@@ -84,7 +86,7 @@ export function generateMaze(difficulty: Difficulty, rng: Rng): MazeState {
             !visited.has(key(next)),
         );
       if (!options.length) {
-        stack.pop();
+        stack.splice(stackIndex, 1);
         continue;
       }
       const next = options[randomIndex(options.length)]!;
@@ -99,6 +101,10 @@ export function generateMaze(difficulty: Difficulty, rng: Rng): MazeState {
         if (next.x < size! && next.y < size! && !open.has(edgeKey(p, next)))
           walls.push(edgeKey(p, next));
       }
+    if (family === 2 && walls.length) {
+      const edge = walls.splice(randomIndex(walls.length), 1)[0]!;
+      open.add(edge);
+    }
     const state: MazeState = {
       width: size!,
       height: size!,

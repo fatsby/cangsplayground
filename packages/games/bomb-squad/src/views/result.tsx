@@ -32,8 +32,8 @@ export function ResultPhase({
   onNext,
   onSummary,
 }: {
-  outcome: "defused" | "exploded";
-  reason: "time" | "strikes" | "defused";
+  outcome: "defused" | "exploded" | "incomplete";
+  reason: "time" | "strikes" | "defused" | "session";
   score: ReturnType<typeof scoreBomb>;
   modules: { number: number; kind: Kind; solved: boolean }[];
   remaining: number;
@@ -73,11 +73,11 @@ export function ResultPhase({
             <HudIcon name={success ? "shield" : "burst"} />
           </div>
           <h2 ref={heading} tabIndex={-1}>
-            {success ? "BOMB DEFUSED" : "BOMB EXPLODED"}
+            {success ? "BOMB DEFUSED" : outcome === "incomplete" ? "BOMB INCOMPLETE" : "BOMB EXPLODED"}
           </h2>
           <span className="reason">
-            <HudIcon name={reason === "time" ? "glass" : reason === "strikes" ? "x" : "check"} />
-            {reason === "time"
+            <HudIcon name={reason === "time" || reason === "session" ? "glass" : reason === "strikes" ? "x" : "check"} />
+            {reason === "session" ? "SESSION ENDED" : reason === "time"
               ? "TIME RAN OUT"
               : reason === "strikes"
                 ? `STRIKE LIMIT ${maxStrikes}/${maxStrikes}`
@@ -146,7 +146,7 @@ export function ResultPhase({
             </tr>
           </tbody>
         </table>
-        {!success && solved > 0 && (
+        {!success && outcome !== "incomplete" && solved > 0 && (
           <p className="sub" style={{ maxWidth: "none" }}>
             Solved modules keep their points.
           </p>

@@ -49,7 +49,7 @@ export function AttentionPanel({ alerts }: { alerts: HostAlert[] }) {
  * Players who joined after the teams were formed. Auto and Assign are shown disabled because the
  * server has no action to place a waiting player yet.
  */
-export function WaitingPanel({ players }: { players: PlayerSummary[] }) {
+export function WaitingPanel({ players, onAuto, onAssign }: { players: PlayerSummary[]; onAuto?: (id: string) => void; onAssign?: (id: string) => void }) {
   return (
     <div className="panel">
       <h2>
@@ -60,10 +60,10 @@ export function WaitingPanel({ players }: { players: PlayerSummary[] }) {
         <div className="queue" key={player.id}>
           <MemberChip player={player} />
           <span className="acts">
-            <button className="hb" disabled>
+            <button className="hb" disabled={!onAuto} onClick={() => onAuto?.(player.id)}>
               Auto
             </button>
-            <button className="hb" disabled>
+            <button className="hb" disabled={!onAssign} onClick={() => onAssign?.(player.id)}>
               Assign…
             </button>
           </span>

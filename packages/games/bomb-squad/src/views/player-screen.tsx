@@ -181,6 +181,8 @@ export function PlayerSessionScreen({
   const seconds =
     team?.pausedRemaining != null
       ? Math.ceil(team.pausedRemaining / 1000)
+      : team?.globalRemaining != null
+        ? Math.ceil(team.globalRemaining / 1000)
       : team?.deadline == null
         ? 0
         : Math.max(0, Math.ceil((team.deadline - now) / 1000));
@@ -235,7 +237,7 @@ export function PlayerSessionScreen({
               duration: team.duration,
               strikes: team.strikes,
               maxStrikes: team.maxStrikes,
-              paused: team.pausedRemaining !== null,
+            paused: team.pausedRemaining !== null ? "team" : view.globalPaused ? "global" : false,
               modules: team.modules as DefuserModule[],
               pending: true,
               reducedMotion: reduced,
@@ -252,7 +254,7 @@ export function PlayerSessionScreen({
           duration={team.duration}
           strikes={team.strikes}
           maxStrikes={team.maxStrikes}
-          paused={team.pausedRemaining !== null}
+          paused={team.pausedRemaining !== null ? "team" : view.globalPaused ? "global" : false}
           connection={connection}
           onRetry={onRetry}
           modules={team.modules as DefuserModule[]}
@@ -300,7 +302,7 @@ export function PlayerSessionScreen({
               duration: team.duration,
               strikes: team.strikes,
               maxStrikes: team.maxStrikes,
-              paused: team.pausedRemaining !== null,
+            paused: team.pausedRemaining !== null ? "team" : view.globalPaused ? "global" : false,
               solved: team.solved,
               total: team.total,
               manuals: team.manuals as ExpertManual[],
@@ -317,7 +319,7 @@ export function PlayerSessionScreen({
           duration={team.duration}
           strikes={team.strikes}
           maxStrikes={team.maxStrikes}
-          paused={team.pausedRemaining !== null}
+          paused={team.pausedRemaining !== null ? "team" : view.globalPaused ? "global" : false}
           connection={connection}
           onRetry={onRetry}
           solved={team.solved}
@@ -344,9 +346,10 @@ export function PlayerSessionScreen({
     );
   }
   if (
-    (team?.phase === "result" || team?.phase === "finished") &&
+    (team?.phase === "result" || team?.phase === "finished") && team.outcome !== "incomplete" &&
     "result" in team &&
     team.result &&
+    team.result.reason !== "session" &&
     lastActive.current?.bombId === team.result.bombId &&
     seenTransition.current !== team.result.bombId
   ) {
@@ -407,7 +410,7 @@ export function PlayerSessionScreen({
         })}
         volunteers={team.volunteers}
         onVolunteer={volunteer}
-        pending={pending || team.pausedRemaining !== null || connection !== "online"}
+        pending={pending || team.pausedRemaining !== null || view.globalPaused || connection !== "online"}
       />
     );
   else if (team.phase === "reveal" && "role" in team && team.role && team.defuser) {
@@ -436,7 +439,6 @@ export function PlayerSessionScreen({
       );
   } else if (
     team.phase === "finished" &&
-    team.outcome !== "incomplete" &&
     "result" in team &&
     team.result &&
     "resultModules" in team &&
@@ -570,12 +572,12 @@ export function PlayerSessionScreen({
             <HudIcon name="gear" />
           </button>
         </div>
-        {team?.pausedRemaining != null && (
+        {(team?.pausedRemaining != null || view.globalPaused) && (
           <div className="hud-banner paused" role="status">
-            HOST PAUSED YOUR TEAM · TIMER FROZEN
+            {team?.pausedRemaining != null ? "HOST PAUSED YOUR TEAM" : "HOST PAUSED THE SESSION"} · TIMER FROZEN
           </div>
         )}
-        {team?.pausedRemaining == null && connection !== "online" && (
+        {team?.pausedRemaining == null && !view.globalPaused && connection !== "online" && (
           <div className="hud-banner off" role="status">
             <HudIcon name="wifi" />
             <span className="dots">RECONNECTING</span>

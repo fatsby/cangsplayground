@@ -29,7 +29,7 @@ export interface HostTeamCardData {
  * member chips and the per-team controls. A team with an offline member gets the amber alert edge.
  * Pause is always disabled because the server has no pause action yet; Manage opens the drawer.
  */
-export function HostTeamCard({ team, onManage }: { team: HostTeamCardData; onManage: () => void }) {
+export function HostTeamCard({ team, onManage, onPause, individuallyPaused = false }: { team: HostTeamCardData; onManage: () => void; onPause?: () => void; individuallyPaused?: boolean }) {
   const hasOffline = team.members.some((member) => !member.connected);
   return (
     <article className={`tcard${hasOffline ? " alert" : ""}`} aria-label={`Team ${team.name}`}>
@@ -72,9 +72,9 @@ export function HostTeamCard({ team, onManage }: { team: HostTeamCardData; onMan
         ))}
       </div>
       <div className="tc-acts">
-        <button className="hb" disabled>
+        <button className="hb" disabled={!onPause} onClick={onPause}>
           <HudIcon name="pause" />
-          Pause
+          {individuallyPaused ? "Resume" : "Pause"}
         </button>
         <button className="hb" onClick={onManage}>
           Manage

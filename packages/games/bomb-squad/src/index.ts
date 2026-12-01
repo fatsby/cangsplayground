@@ -6,6 +6,9 @@ import {
   inspectModule,
   forceNext,
   setTeamPaused,
+  setGlobalPaused,
+  endSession,
+  manageTeam,
   sessionAction,
   sessionDeadlines,
   settleSession,
@@ -45,6 +48,7 @@ const bombSquad: GameModule<Config, null, Session> = {
   onSharedPlayerLeft: ({ shared, playerId }) => ({
     ...shared,
     waiting: shared.waiting.filter((id) => id !== playerId),
+    teams: shared.teams.map(team => ({ ...team, roster: team.roster.filter(id => id !== playerId), volunteers: team.volunteers.filter(id => id !== playerId) })),
   }),
   onSharedDeadline: ({ shared, deadline, now, rng }) => {
     if (
@@ -57,6 +61,27 @@ const bombSquad: GameModule<Config, null, Session> = {
     return settleSession(shared, now, () => rng.next());
   },
   onSharedAction: ({ shared, action, actor, now, rng }) => {
+    if (actor.kind === "host" && action.type === "bomb:manage") {
+      const parsed = z.object({ kind: z.enum(["admit", "override", "replace", "reassign", "disband"]), teamId: z.string().min(1), actionId: z.string().min(1).max(128), playerId: z.string().min(1).optional(), moduleId: z.string().min(1).optional() }).strict().safeParse(action.payload);
+      if (!parsed.success) return null;
+      if (shared.audit.some(item => item.actionId === parsed.data.actionId)) return shared;
+      const result = manageTeam(shared, parsed.data, now);
+      return result === shared ? null : result;
+    }
+    if (actor.kind === "host" && action.type === "bomb:end-session") {
+      const parsed = z.object({ actionId: z.string().min(1).max(128) }).strict().safeParse(action.payload);
+      if (!parsed.success) return null;
+      if (shared.audit.some(item => item.actionId === parsed.data.actionId)) return shared;
+      const result = endSession(shared, now, parsed.data.actionId);
+      return result === shared ? null : result;
+    }
+    if (actor.kind === "host" && action.type === "bomb:global-pause") {
+      const parsed = z.object({ pause: z.boolean(), actionId: z.string().min(1).max(128) }).strict().safeParse(action.payload);
+      if (!parsed.success) return null;
+      if (shared.audit.some(item => item.actionId === parsed.data.actionId)) return shared;
+      const result = setGlobalPaused(shared, parsed.data.pause, parsed.data.actionId, now);
+      return result === shared ? null : result;
+    }
     if (actor.kind === "host" && action.type === "bomb:team-pause") {
       const parsed = z
         .object({

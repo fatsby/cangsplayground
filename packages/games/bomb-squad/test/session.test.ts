@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { startSession, sessionAction, settleSession, sessionDeadlines } from "../src/session";
 import { validateConfig } from "../src/config";
 import { projectSession } from "../src/session-view";
-import { inspectModule, forceNext, setTeamPaused } from "../src/session";
+import { inspectModule, forceNext, setTeamPaused, setGlobalPaused, endSession, manageTeam } from "../src/session";
 
 const config = validateConfig({}).data!;
 const groups = [
@@ -11,6 +11,42 @@ const groups = [
 ];
 const rng = () => 0.4;
 describe("session lifecycle", () => {
+  it("ends active bombs as incomplete with zero new points and retains an authoritative result", () => {
+    const active = settleSession(startSession(config, groups, 0), 15000, rng);
+    const ended = endSession(active, 20000, "end");
+    expect(ended.ended).toBe(true);
+    expect(ended.teams[0]!.history[0]).toMatchObject({ outcome: "incomplete", reason: "session", score: { total: 0 } });
+    expect(projectSession(ended, { kind: "player", playerId: "a1" }).teams[0]).toMatchObject({ phase: "finished", result: { reason: "session" } });
+  });
+  it("admits waiting players during volunteer, applies a one-bomb override, and transfers role permissions", () => {
+    const initial = startSession(config, [{ id: "a", roster: ["a1", "a2"] }], 0);
+    const waiting = { ...initial, waiting: ["new"] };
+    const allowed = manageTeam(waiting, { kind: "override", teamId: "a", actionId: "o" }, 0);
+    const admitted = manageTeam(allowed, { kind: "admit", teamId: "a", playerId: "new", actionId: "a" }, 1000);
+    expect(admitted.teams[0]!.deadline).toBe(10000);
+    expect(admitted.teams[0]!.roster).toContain("new");
+    const active = settleSession(admitted, 15000, rng);
+    const old = active.teams[0]!.defuser!, replacement = active.teams[0]!.roster.find(id => id !== old)!;
+    const changed = manageTeam(active, { kind: "replace", teamId: "a", playerId: replacement, actionId: "r" }, 16000);
+    expect(changed.teams[0]!.defuser).toBe(replacement);
+    expect(changed.teams[0]!.bomb!.modules.every(module => module.owner !== replacement)).toBe(true);
+    expect(projectSession(changed, { kind: "player", playerId: old }).teams[0]).toMatchObject({ role: "expert" });
+  });
+  it("freezes the session and both teams globally, then preserves an individual pause on resume", () => {
+    const cfg = validateConfig({ sessionMode: "duration", sessionMinutes: 30 }).data!;
+    const active = settleSession(startSession(cfg, groups, 0), 15000, rng);
+    const teamPaused = setTeamPaused(active, "a", true, "t", 25000);
+    const global = setGlobalPaused(teamPaused, true, "g", 30000);
+    expect(global.globalSessionRemaining).toBe(1770000);
+    expect(global.teams[0]!.pausedRemaining).toBe(350000);
+    expect(global.teams[1]!.globalRemaining).toBe(345000);
+    expect(sessionDeadlines(global)).toEqual([]);
+    expect(settleSession(global, 1000000, rng)).toBe(global);
+    const resumed = setGlobalPaused(global, false, "r", 130000);
+    expect(resumed.endsAt).toBe(1900000);
+    expect(resumed.teams[0]).toMatchObject({ deadline: null, pausedRemaining: 350000 });
+    expect(resumed.teams[1]!.deadline).toBe(475000);
+  });
   it("freezes volunteer and reveal deadlines without accepting volunteer changes", () => {
     const start = startSession(config, groups, 0);
     const paused = setTeamPaused(start, "a", true, "vol-pause", 4000);

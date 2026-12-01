@@ -46,7 +46,7 @@ it("shows reconnecting and disables gameplay without stopping the authoritative 
   );
   await act(async () =>
     [...el.querySelectorAll("button")]
-      .find((button) => button.getAttribute("aria-label")?.includes("Maze Navigation. Open"))!
+      .find((button) => button.getAttribute("aria-label")?.includes("Maze Navigation,"))!
       .click(),
   );
   expect(
@@ -190,7 +190,7 @@ it("shows the frozen team timer and disables module actions while paused", async
     "5 minutes 50 seconds",
   );
   const module = [...el.querySelectorAll("button")].find((button) =>
-    button.getAttribute("aria-label")?.includes("Maze Navigation. Open"),
+    button.getAttribute("aria-label")?.includes("Maze Navigation,"),
   );
   await act(async () => module!.click());
   expect(

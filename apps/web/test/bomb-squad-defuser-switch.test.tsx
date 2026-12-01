@@ -46,19 +46,19 @@ it("does not carry a draft wire selection into another module of the same type",
     ),
   );
   await act(async () =>
-    el.querySelector<HTMLButtonElement>('[aria-label="Module 01, Wire Cutting. Open"]')!.click(),
+    el.querySelector<HTMLButtonElement>('[aria-label^="Module 01, Wire Cutting,"]')!.click(),
   );
   await act(async () =>
     el.querySelector<HTMLButtonElement>('[aria-label="Strip 01, RED"]')!.click(),
   );
   expect(el.textContent).toContain("CUT WIRE #01");
   await act(async () =>
-    el.querySelector<HTMLButtonElement>('[aria-label="Module 02, Wire Cutting"]')!.click(),
+    el.querySelector<HTMLButtonElement>('nav [aria-label^="Module 02, Wire Cutting,"]')!.click(),
   );
   expect(el.textContent).toContain("SELECT A STRIP");
   expect(el.querySelector('[aria-label*="selected"]')).toBeNull();
   await act(async () =>
-    el.querySelector<HTMLButtonElement>('[aria-label="Module 01, Wire Cutting"]')!.click(),
+    el.querySelector<HTMLButtonElement>('nav [aria-label^="Module 01, Wire Cutting,"]')!.click(),
   );
   expect(el.querySelector('[aria-label="Strip 01, RED, selected"]')).toBeTruthy();
   await act(async () => root.unmount());

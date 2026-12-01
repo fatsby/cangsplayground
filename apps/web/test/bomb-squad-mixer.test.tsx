@@ -32,25 +32,41 @@ it("reorders a draft using a touch drag from the layer grip", async () => {
       />,
     ),
   );
-  const grip = el.querySelector<HTMLElement>('[aria-label="Drag layer 1"]')!;
-  const target = el.querySelector<HTMLElement>('[data-layer-index="1"]')!;
-  const elementFromPoint = vi.spyOn(document, "elementFromPoint").mockReturnValue(target);
+  const grip = el.querySelector<HTMLElement>(".ladder .grip")!;
+  const rows = [...el.querySelectorAll<HTMLElement>(".ladder li")];
+  rows.forEach((row, index) => {
+    vi.spyOn(row, "getBoundingClientRect").mockReturnValue({
+      top: index * 40,
+      height: 40,
+    } as DOMRect);
+  });
   await act(async () => {
     grip.dispatchEvent(
-      new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, pointerType: "touch" }),
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: "touch",
+        clientY: 20,
+      }),
+    );
+    grip.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: "touch",
+        clientY: 90,
+      }),
     );
     grip.dispatchEvent(
       new PointerEvent("pointerup", {
         bubbles: true,
         pointerId: 1,
         pointerType: "touch",
-        clientX: 5,
-        clientY: 5,
+        clientY: 90,
       }),
     );
   });
   expect(change).toHaveBeenCalledWith([draft[1], draft[0]]);
-  elementFromPoint.mockRestore();
   await act(async () => root.unmount());
   el.remove();
   Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");

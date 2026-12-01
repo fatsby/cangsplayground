@@ -32,6 +32,11 @@ export function MixerWorkspace({
   const [pick, setPick] = useState<number | null>(null);
   const [pouring, setPouring] = useState(false);
   const timer = useRef<number | null>(null);
+  const hold = useRef<{ timer: number | null; started: number; repeated: boolean }>({
+    timer: null,
+    started: 0,
+    repeated: false,
+  });
   const [murky, setMurky] = useState(false);
   const [risen, setRisen] = useState<number | null>(null);
   const vialElements = useRef(new Map<string, HTMLButtonElement>());
@@ -39,9 +44,26 @@ export function MixerWorkspace({
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
+      if (hold.current.timer !== null) window.clearTimeout(hold.current.timer);
     },
     [],
   );
+  useEffect(() => {
+    const release = () => {
+      if (hold.current.timer !== null) window.clearTimeout(hold.current.timer);
+      hold.current.timer = null;
+      if (hold.current.repeated)
+        window.setTimeout(() => {
+          hold.current.repeated = false;
+        }, 0);
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, []);
   const total = draft.reduce((sum, item) => sum + item.units, 0);
   const vial = state.vials.find((item) => item.id === selected);
   const used = (id: string) =>
@@ -50,6 +72,31 @@ export function MixerWorkspace({
   const available = vial ? vial.inventory - used(vial.id) : 0;
   const max = Math.min(available, room);
   const locked = pending || state.solved || pouring;
+  const stopHold = () => {
+    if (hold.current.timer !== null) window.clearTimeout(hold.current.timer);
+    hold.current.timer = null;
+  };
+  const startHold = (delta: number) => {
+    stopHold();
+    hold.current.started = Date.now();
+    hold.current.repeated = false;
+    const repeat = () => {
+      hold.current.repeated = true;
+      setDose((value) => Math.max(DOSE_STEP, Math.min(max, value + delta)));
+      hold.current.timer = window.setTimeout(
+        repeat,
+        Date.now() - hold.current.started >= 1000 ? 70 : 150,
+      );
+    };
+    hold.current.timer = window.setTimeout(repeat, 450);
+  };
+  const clickDose = (delta: number) => {
+    if (hold.current.repeated) {
+      hold.current.repeated = false;
+      return;
+    }
+    setDose((value) => Math.max(DOSE_STEP, Math.min(max, value + delta)));
+  };
   useEffect(() => {
     if (rejected) setMurky(true);
   }, [rejected]);
@@ -175,7 +222,11 @@ export function MixerWorkspace({
               className="sbtn"
               aria-label={`Less, minus ${DOSE_STEP} units`}
               disabled={!vial || dose <= DOSE_STEP || locked}
-              onClick={() => setDose(dose - DOSE_STEP)}
+              onPointerDown={() => startHold(-DOSE_STEP)}
+              onPointerUp={stopHold}
+              onPointerLeave={stopHold}
+              onPointerCancel={stopHold}
+              onClick={() => clickDose(-DOSE_STEP)}
             >
               −
             </button>
@@ -192,7 +243,11 @@ export function MixerWorkspace({
               className="sbtn"
               aria-label={`More, plus ${DOSE_STEP} units`}
               disabled={!vial || dose + DOSE_STEP > max || locked}
-              onClick={() => setDose(dose + DOSE_STEP)}
+              onPointerDown={() => startHold(DOSE_STEP)}
+              onPointerUp={stopHold}
+              onPointerLeave={stopHold}
+              onPointerCancel={stopHold}
+              onClick={() => clickDose(DOSE_STEP)}
             >
               +
             </button>

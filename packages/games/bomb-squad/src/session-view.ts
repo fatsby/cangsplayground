@@ -34,6 +34,7 @@ export function projectSession(session: Session, viewer: Viewer) {
       phase: team.phase,
       deadline: team.deadline,
       pausedRemaining: team.pausedRemaining,
+      globalRemaining: team.globalRemaining,
       attempt: team.attempt,
       difficulty:
         team.attempt > 0
@@ -58,6 +59,7 @@ export function projectSession(session: Session, viewer: Viewer) {
     if (viewer.kind === "host")
       return {
         ...base,
+        roster: [...team.roster],
         canForceNext:
           team.phase === "result" &&
           !session.ended &&
@@ -157,6 +159,8 @@ export function projectSession(session: Session, viewer: Viewer) {
   });
   return {
     ended: session.ended,
+    globalPaused: session.globalPausedAt !== null,
+    globalPausedAt: session.globalPausedAt,
     startedAt: session.startedAt,
     endsAt: session.endsAt,
     teams,

@@ -40,7 +40,7 @@ export function ActiveExpert({
   solved: number;
   total: number;
   manuals: ExpertManual[];
-  paused?: boolean;
+  paused?: boolean | "team" | "global";
   connection?: "connecting" | "online" | "reconnecting";
   onRetry?: () => void;
   onSettings: () => void;
@@ -74,7 +74,7 @@ export function ActiveExpert({
         duration={duration}
         strikes={strikes}
         maxStrikes={maxStrikes}
-        paused={paused ? "team" : undefined}
+        paused={paused === "global" ? "global" : paused ? "team" : undefined}
         connection={connection}
         onRetry={onRetry}
         bays={Array.from({ length: total }, (_, i) => ({ done: i < solved }))}

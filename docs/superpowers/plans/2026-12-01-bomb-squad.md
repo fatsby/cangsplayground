@@ -212,3 +212,6 @@ Run the Task 6 server tests, Task 8–9 web tests and `pnpm test`, `pnpm typeche
 ## Coverage and limitations
 
 Tasks 1–7 cover gameplay spec sections 2–9 and 11–12; Tasks 8–11 cover UI sections 3–15 and the gameplay surface requirements. The UI's optional extras remain optional, and its approved host Inspect supersedes the earlier general host privacy restriction. The HTML design and Maze boundary behavior are approved; this document does not claim implementation or test execution, and the other listed gameplay decisions remain open.
+# Owner MVP decisions (approved)
+
+The owner approved: incomplete bombs score zero new points; configuration bounds are 1–20 bombs, 5–120 minutes, 1–10 strikes, 60–1800 second base timers and 0–300 second extra time in 30-second steps; 3–5 variant families per puzzle across all difficulties; team pause freezes that team and global pause freezes the session while preserving individual pauses on resume; emergency replacement requires a knowledge-leak warning and immediate permission reassignment; the minimum-team override applies to one next bomb with at least two players; waiting players may enter an existing team during volunteer without extending its timer; reconnect is supported while the server runs, with restart recovery out of MVP. Maze boundary controls remain locked as specified in this plan.
