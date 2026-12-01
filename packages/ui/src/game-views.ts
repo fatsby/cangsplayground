@@ -25,6 +25,15 @@ export interface SessionViewProps {
 }
 export type GameControl = C2SPayload<"game:control">["cmd"];
 export interface GameViews {
+  allowUngroupedPlayerScreen?: boolean;
+  fullBleedPlayerScreen?: boolean;
+  fullBleedProjectorScreen?: boolean;
+  HostConfigForm?: React.ComponentType<{
+    config: Record<string, unknown>;
+    disabled?: boolean;
+    onSave: (config: Record<string, unknown>) => Promise<boolean>;
+    onValuesChange?: (config: Record<string, unknown>) => void;
+  }>;
   ProjectorScreen?: React.ComponentType<SessionViewProps>;
   ProjectorTools?: React.ComponentType<SessionViewProps>;
   HostSessionPanel?: React.ComponentType<SessionViewProps>;

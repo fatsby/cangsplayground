@@ -22,6 +22,15 @@ const paths = {
   batt: ["M3 7h15v10H3zM18 10.5h3v3h-3M6.5 10v4M10 10v4"],
   maze: ["M3 3h18v18H3zM3 9h12M9 15h12M9 9v6"],
   mix: ["M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9V3M7.5 15h9"],
+  check: ["M5 12.5l4.5 4.5L19.5 7"],
+  shield: ["M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5zM8 12l3 3 5-6"],
+  burst: ["M12 2l2 6 6-3-3 6 6 2-6 2 3 6-6-3-2 6-2-6-6 3 3-6-6-2 6-2-3-6 6 3z"],
+  chev: ["M9 6l6 6-6 6"],
+  users: [
+    "M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.1a4 4 0 0 1 0 7.8M22 21v-1a6 6 0 0 0-4-5.7",
+  ],
+  pause: ["M8 5v14M16 5v14"],
+  trophy: ["M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"],
 } as const;
 export function HudIcon({ name }: { name: keyof typeof paths }) {
   return (

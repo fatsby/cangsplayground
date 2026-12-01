@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@cangsplayground/core": "workspace:*",
+    "@cangsplayground/game-bomb-squad": "workspace:*",
     "@cangsplayground/game-free-talk": "workspace:*",
     "@cangsplayground/game-guess-the-character": "workspace:*",
     "@cangsplayground/game-murder-mystery": "workspace:*",

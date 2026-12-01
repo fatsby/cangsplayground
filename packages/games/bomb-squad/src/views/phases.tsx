@@ -66,6 +66,29 @@ export function WaitingPhase() {
     </div>
   );
 }
+export function InsufficientPhase({ count, minimum }: { count: number; minimum: number }) {
+  return (
+    <div className="bs-game">
+      <div className="phase">
+        <div className="emblem">
+          <HudIcon name="users" />
+        </div>
+        <h2>WAITING FOR PLAYERS</h2>
+        <div className="headcount" role="img" aria-label={`${count} of minimum ${minimum} players`}>
+          {Array.from({ length: minimum }, (_, i) => (
+            <i key={i} className={i < count ? "f" : ""} />
+          ))}
+        </div>
+        <p className="sub">
+          <b style={{ color: "var(--tx)" }}>
+            {count} / {minimum}
+          </b>{" "}
+          minimum. The host can add a player or let you continue.
+        </p>
+      </div>
+    </div>
+  );
+}
 export function RoleReveal({
   role,
   defuser,

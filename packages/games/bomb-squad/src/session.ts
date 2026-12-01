@@ -24,15 +24,22 @@ export interface SessionTeam {
     outcome: "defused" | "exploded";
     score: ReturnType<typeof scoreBomb>;
     activeSeconds: number;
+    reason: "time" | "strikes" | "defused";
+    remaining: number;
+    defuser: string;
+    roster: string[];
+    assignments: { owner: string; solved: boolean }[];
   }[];
 }
 export interface Session {
   config: Config;
+  startedAt: number;
   teams: SessionTeam[];
   endsAt: number | null;
   ended: boolean;
   waiting: string[];
   inspection: { teamId: string; moduleId: string } | null;
+  audit: { action: "force-next"; teamId: string; at: number; actionId: string }[];
 }
 export function startSession(
   config: Config,
@@ -49,9 +56,11 @@ export function startSession(
     throw new Error("Invalid team roster");
   return {
     config,
+    startedAt: now,
     ended: false,
     waiting: [],
     inspection: null,
+    audit: [],
     endsAt: config.sessionMode === "duration" ? now + config.sessionMinutes * 60000 : null,
     teams: groups.map((group) => ({
       ...group,
@@ -79,6 +88,34 @@ export function inspectModule(session: Session, teamId: string, moduleId: string
   )
     return session;
   return { ...session, inspection: { teamId, moduleId } };
+}
+export function forceNext(
+  session: Session,
+  teamId: string,
+  attempt: number,
+  actionId: string,
+  now: number,
+): Session {
+  const team = session.teams.find((item) => item.id === teamId);
+  if (
+    !team?.defuser ||
+    !actionId ||
+    actionId.length > 128 ||
+    session.audit.some((item) => item.actionId === actionId)
+  )
+    return session;
+  const next = sessionAction(
+    session,
+    team.defuser,
+    { type: "next", attempt, actionId: `host:${actionId}` },
+    now,
+    () => 0,
+  );
+  if (next === session) return session;
+  return {
+    ...next,
+    audit: [...next.audit, { action: "force-next" as const, teamId, at: now, actionId }].slice(-200),
+  };
 }
 export function sessionDeadlines(session: Session) {
   if (session.ended) return [];
@@ -178,7 +215,7 @@ export function sessionAction(
             Math.max(0, (team.deadline - now) / 1000),
           )
         : nextTeam;
-    return { ...session, teams };
+    return { ...session, teams, ended: session.config.sessionMode === "count" && teams.every(item => item.phase === "finished") };
   }
   if (
     action.type !== "volunteer" ||
@@ -271,7 +308,7 @@ export function settleSession(current: Session, now: number, rng: Rng): Session 
     else updated = { ...team, deadline: null };
     const teams = [...session.teams];
     teams[index] = updated;
-    session = { ...session, teams };
+    session = { ...session, teams, ended: session.config.sessionMode === 'count' && teams.every(item => item.phase === 'finished') };
   }
 }
 function finalize(
@@ -292,6 +329,7 @@ function finalize(
   });
   return {
     ...team,
+    phase: config.sessionMode === 'count' && team.attempt >= config.bombCount ? 'finished' : team.phase,
     points: team.points + score.total,
     history: [
       ...team.history,
@@ -300,6 +338,11 @@ function finalize(
         outcome,
         score,
         activeSeconds: outcome === "defused" ? Math.max(0, team.bomb.duration - remaining) : 0,
+        reason: outcome === "defused" ? "defused" : remaining === 0 ? "time" : "strikes",
+        remaining,
+        defuser: team.defuser!,
+        roster: [...team.roster],
+        assignments: team.bomb.modules.map(module => ({ owner: module.owner, solved: module.puzzle.state.solved })),
       },
     ],
   };

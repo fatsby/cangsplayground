@@ -46,9 +46,67 @@ export function projectSession(session: Session, viewer: Viewer) {
       rank: ranks.find((result) => result.id === team.id)!.rank,
       solved: team.bomb?.modules.filter((module) => module.puzzle.state.solved).length ?? 0,
       total: team.bomb?.modules.length ?? 0,
+      duration: team.bomb?.duration ?? 0,
+      summary: {
+        attempts: team.history.length,
+        defused: team.history.filter((result) => result.outcome === "defused").length,
+        points: team.points,
+      },
     };
+    if (viewer.kind === "host")
+      return {
+        ...base,
+        canForceNext:
+          team.phase === "result" &&
+          !session.ended &&
+          (session.config.sessionMode !== "count" || team.attempt < session.config.bombCount),
+        ...(team.phase === "active" && team.bomb
+          ? {
+              moduleSummaries: team.bomb.modules.map((module, index) => ({
+                id: module.id,
+                number: index + 1,
+                kind: module.puzzle.kind,
+                owner: module.owner,
+                solved: module.puzzle.state.solved,
+              })),
+            }
+          : {}),
+      };
     if (viewer.kind !== "player" || !member) return base;
-    const own = { ...base, roster: [...team.roster], volunteers: [...team.volunteers] };
+    const own = {
+      ...base,
+      roster: [...team.roster],
+      volunteers: [...team.volunteers],
+      minimum: session.config.minTeamSize,
+      ...(team.phase === "finished" ? {
+        history: team.history.map((result, index) => ({
+          attempt: index + 1,
+          difficulty: difficultyFor(session.config.difficulty, index + 1),
+          outcome: result.outcome,
+          points: result.score.total,
+          solved: result.assignments.filter((assignment) => assignment.solved).length,
+        })),
+        contributions: team.roster.map((id) => ({
+          id,
+          defuser: team.history.filter((result) => result.defuser === id).length,
+          expert: team.history.filter((result) => result.roster.includes(id) && result.defuser !== id).length,
+        })),
+      } : {}),
+    };
+    if ((team.phase === "result" || team.phase === "finished") && team.bomb)
+      return {
+        ...own,
+        canNext:
+          !session.ended &&
+          viewer.playerId === team.defuser &&
+          (session.config.sessionMode !== "count" || team.attempt < session.config.bombCount),
+        result: team.history.at(-1) ?? null,
+        resultModules: team.bomb.modules.map((module, index) => ({
+          number: index + 1,
+          kind: module.puzzle.kind,
+          solved: module.puzzle.state.solved,
+        })),
+      };
     if (!team.bomb || (team.phase !== "reveal" && team.phase !== "active")) return own;
     const defuser = viewer.playerId === team.defuser;
     const assigned = team.bomb.modules.filter((module) => module.owner === viewer.playerId);
@@ -70,10 +128,12 @@ export function projectSession(session: Session, viewer: Viewer) {
     return defuser
       ? {
           ...reveal,
-          modules: team.bomb.modules.map((module) => ({
+          modules: team.bomb.modules.map((module, index) => ({
             id: module.id,
             revision: module.revision,
             kind: module.puzzle.kind,
+            number: index + 1,
+            progress: projectModuleProgress(module.puzzle),
             puzzle: projectModuleDefuser(module.puzzle),
           })),
         }
@@ -83,6 +143,7 @@ export function projectSession(session: Session, viewer: Viewer) {
             id: module.id,
             revision: module.revision,
             kind: module.puzzle.kind,
+            number: team.bomb!.modules.indexOf(module) + 1,
             manual: projectModuleExpert(module.puzzle),
             progress: projectModuleProgress(module.puzzle),
           })),
@@ -90,6 +151,7 @@ export function projectSession(session: Session, viewer: Viewer) {
   });
   return {
     ended: session.ended,
+    startedAt: session.startedAt,
     endsAt: session.endsAt,
     teams,
     ...(viewer.kind === "host" && inspectedTeam && inspectedModule

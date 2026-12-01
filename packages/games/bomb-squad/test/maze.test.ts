@@ -4,6 +4,8 @@ import {
   projectMazeDefuser,
   projectMazeExpert,
   type MazeState,
+  generateMaze,
+  shortestMazePath,
 } from "../src/modules/maze";
 
 const maze: MazeState = {
@@ -19,6 +21,14 @@ const maze: MazeState = {
   solved: false,
 };
 describe("Maze movement", () => {
+  it("generates difficulty-appropriate special obstacles while retaining a safe route", () => {
+    for (const difficulty of ["easy", "medium", "hard"] as const) {
+      const state = generateMaze(difficulty, () => 0.3);
+      expect(state.blockedEdges.length).toBe(difficulty === "easy" ? 0 : 1);
+      expect(state.forbiddenCells.length).toBe(difficulty === "hard" ? 1 : 0);
+      expect(shortestMazePath(state)).not.toBeNull();
+    }
+  });
   it("rejects outward movement without a strike or any state change", () => {
     expect(moveMaze(maze, "up")).toEqual({ status: "rejected", state: maze });
     expect(moveMaze(maze, "left")).toEqual({ status: "rejected", state: maze });

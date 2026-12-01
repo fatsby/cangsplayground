@@ -36,6 +36,8 @@ export interface HudProps {
   paused?: "team" | "global";
   onSettings: () => void;
   onBack?: () => void;
+  backLabel?: string;
+  expert?: boolean;
 }
 export function BombHud(props: HudProps) {
   const seconds = Math.max(0, Math.ceil(props.seconds));
@@ -66,7 +68,11 @@ export function BombHud(props: HudProps) {
       <div className={`hud ${cls}`}>
         <div className="hud-top">
           {props.onBack ? (
-            <button className="hbtn" onClick={props.onBack} aria-label="Back to bomb overview">
+            <button
+              className="hbtn"
+              onClick={props.onBack}
+              aria-label={props.backLabel ?? "Back to bomb overview"}
+            >
               <HudIcon name="back" />
             </button>
           ) : (
@@ -82,6 +88,7 @@ export function BombHud(props: HudProps) {
             <span>{props.team}</span>
             <b>#{String(props.index).padStart(2, "0")}</b>
             <span className={`diff ${props.difficulty}`}>{props.difficulty.toUpperCase()}</span>
+            {props.expert && <span>· MANUAL</span>}
           </div>
           <button
             className="hbtn"

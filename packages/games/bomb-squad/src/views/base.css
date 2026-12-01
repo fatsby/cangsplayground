@@ -41,6 +41,17 @@
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+.bs-game svg.ic {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.18em;
+  flex: none;
+}
 .bs-game .sr {
   position: absolute !important;
   width: 1px;

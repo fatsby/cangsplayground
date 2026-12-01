@@ -4,6 +4,7 @@ import { configSchema, type Config } from "./config";
 import { projectSession } from "./session-view";
 import {
   inspectModule,
+  forceNext,
   sessionAction,
   sessionDeadlines,
   settleSession,
@@ -11,7 +12,6 @@ import {
   type Session,
 } from "./session";
 
-/** Adapter is intentionally not registered until the complete game is ready. */
 const bombSquad: GameModule<Config, null, Session> = {
   id: "bomb-squad",
   name: "Bomb Squad",
@@ -67,6 +67,34 @@ const bombSquad: GameModule<Config, null, Session> = {
     }
     if (actor.kind === "host" && action.type === "bomb:inspect-close")
       return shared.inspection ? { ...shared, inspection: null } : null;
+    if (actor.kind === "host" && action.type === "bomb:force-next") {
+      const parsed = z
+        .object({
+          teamId: z.string().min(1),
+          attempt: z.number().int().positive(),
+          actionId: z.string().min(1).max(100),
+        })
+        .strict()
+        .safeParse(action.payload);
+      if (!parsed.success) return null;
+      if (
+        shared.audit.some(
+          (item) =>
+            item.action === "force-next" &&
+            item.teamId === parsed.data.teamId &&
+            item.actionId === parsed.data.actionId,
+        )
+      )
+        return shared;
+      const result = forceNext(
+        shared,
+        parsed.data.teamId,
+        parsed.data.attempt,
+        parsed.data.actionId,
+        now,
+      );
+      return result === shared ? null : result;
+    }
     if (actor.kind !== "player") return null;
     let command: Parameters<typeof sessionAction>[2];
     if (action.type === "bomb:volunteer") {

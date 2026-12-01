@@ -77,6 +77,7 @@ export function HostGame({
   const labels = views?.controlLabels;
   const Status = views?.HostGroupStatus;
   const Note = views?.HostConfigNote;
+  const CustomConfig = views?.HostConfigForm;
   const SessionPanel = views?.HostSessionPanel;
   const finished = allGroupsFinished(game.groups);
   const minPlayers = entry?.minPlayersPerGroup ?? 1;
@@ -95,15 +96,25 @@ export function HostGame({
         <Panel className="cp-stack">
           <details key={`${game.gameId}-${game.stage}`} open={game.stage === "CONFIGURING"}>
             <summary>Game settings</summary>
-            <ConfigForm
-              key={game.gameId}
-              fields={entry.configFields}
-              defaults={entry.defaultConfig}
-              config={game.config ?? entry.defaultConfig}
-              disabled={busy}
-              onSave={configure}
-              onValuesChange={(config) => setDraft({ gameId: game.gameId, config })}
-            />
+            {CustomConfig ? (
+              <CustomConfig
+                key={game.gameId}
+                config={game.config ?? entry.defaultConfig}
+                disabled={busy || game.stage !== "CONFIGURING"}
+                onSave={configure}
+                onValuesChange={(config) => setDraft({ gameId: game.gameId, config })}
+              />
+            ) : (
+              <ConfigForm
+                key={game.gameId}
+                fields={entry.configFields}
+                defaults={entry.defaultConfig}
+                config={game.config ?? entry.defaultConfig}
+                disabled={busy}
+                onSave={configure}
+                onValuesChange={(config) => setDraft({ gameId: game.gameId, config })}
+              />
+            )}
             {Note && (
               <Note
                 lobby={view}

@@ -202,6 +202,9 @@ importers:
       '@cangsplayground/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@cangsplayground/game-bomb-squad':
+        specifier: workspace:*
+        version: link:../../packages/games/bomb-squad
       '@cangsplayground/game-free-talk':
         specifier: workspace:*
         version: link:../../packages/games/free-talk
@@ -251,6 +254,9 @@ importers:
       '@cangsplayground/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@cangsplayground/game-bomb-squad':
+        specifier: workspace:*
+        version: link:../../packages/games/bomb-squad
       '@cangsplayground/game-free-talk':
         specifier: workspace:*
         version: link:../../packages/games/free-talk

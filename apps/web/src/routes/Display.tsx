@@ -159,6 +159,7 @@ export default function Display() {
   const joinUrl = `${publicUrl}/join/${code}`,
     voting = !!view?.gameVote && !ProjectorScreen,
     welcome = !!view && !ProjectorScreen && !view.groups.length && !voting;
+  const fullBleed = !!(ProjectorScreen && views?.fullBleedProjectorScreen);
   const columns = !view?.groups.length
     ? 2
     : view.groups.length <= 4
@@ -168,39 +169,43 @@ export default function Display() {
         : 4;
   return (
     <SessionBoundary code={code} error={error} projector>
-      <main className={`projector ${cursor ? "" : "cursor-hidden"}`}>
-        <header className="projector-header">
-          <LobbyCodeDisplay
-            code={code}
-            qr={
-              welcome ? undefined : (
-                <QR
-                  value={joinUrl}
-                  label={`Join lobby ${code}`}
-                  size={session?.stage === "ACTIVE" ? 112 : 160}
-                />
-              )
-            }
-          />
-          <div className="projector-title">
-            <h1>{session?.name ?? "CangsPlayground"}</h1>
-            <p className="cp-muted">
-              {view?.locked
-                ? "Lobby locked"
-                : session?.stage === "ACTIVE"
-                  ? "Now playing"
-                  : "Join in. Play together."}
-            </p>
-          </div>
-          {session?.clock && (
-            <GameClock
-              clock={session.clock}
-              groups={session.groups}
-              serverNow={serverNow}
-              size="lg"
+      <main
+        className={`projector ${cursor ? "" : "cursor-hidden"} ${fullBleed ? "projector-session-full" : ""}`}
+      >
+        {!fullBleed && (
+          <header className="projector-header">
+            <LobbyCodeDisplay
+              code={code}
+              qr={
+                welcome ? undefined : (
+                  <QR
+                    value={joinUrl}
+                    label={`Join lobby ${code}`}
+                    size={session?.stage === "ACTIVE" ? 112 : 160}
+                  />
+                )
+              }
             />
-          )}
-        </header>
+            <div className="projector-title">
+              <h1>{session?.name ?? "CangsPlayground"}</h1>
+              <p className="cp-muted">
+                {view?.locked
+                  ? "Lobby locked"
+                  : session?.stage === "ACTIVE"
+                    ? "Now playing"
+                    : "Join in. Play together."}
+              </p>
+            </div>
+            {session?.clock && (
+              <GameClock
+                clock={session.clock}
+                groups={session.groups}
+                serverNow={serverNow}
+                size="lg"
+              />
+            )}
+          </header>
+        )}
         <LayoutGroup>
           <div className="projector-content">
             {session && (Header || publicLines.length > 0) && (
@@ -383,7 +388,7 @@ export default function Display() {
             )}
           </div>
         </LayoutGroup>
-        {view && view.groups.length > 0 && hostToken && !view.hostConnected && (
+        {!fullBleed && view && view.groups.length > 0 && hostToken && !view.hostConnected && (
           <div className="projector-pair-small">
             {pair && pair.expiresAt > now ? (
               <>
@@ -400,27 +405,29 @@ export default function Display() {
             )}
           </div>
         )}
-        <footer className="projector-footer">
-          <span>CangsPlayground</span>
-          <span>
-            {view?.players.length ?? 0} {view?.players.length === 1 ? "player" : "players"} ·{" "}
-            {view?.groups.length ?? 0} {view?.groups.length === 1 ? "team" : "teams"}
-          </span>
-          <div className="projector-tools">
-            <Switch label="Projector Boost" checked={boost} onCheckedChange={setBoost} />
-            {view && session && ProjectorTools && (
-              <ProjectorTools lobby={view} session={session} serverNow={serverNow} />
-            )}
-            <Button
-              variant="ghost"
-              aria-label="Enter fullscreen"
-              onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}
-            >
-              <Maximize strokeWidth={2.25} />
-            </Button>
-          </div>
-          <span>Listen. Speak. Connect.</span>
-        </footer>
+        {!fullBleed && (
+          <footer className="projector-footer">
+            <span>CangsPlayground</span>
+            <span>
+              {view?.players.length ?? 0} {view?.players.length === 1 ? "player" : "players"} ·{" "}
+              {view?.groups.length ?? 0} {view?.groups.length === 1 ? "team" : "teams"}
+            </span>
+            <div className="projector-tools">
+              <Switch label="Projector Boost" checked={boost} onCheckedChange={setBoost} />
+              {view && session && ProjectorTools && (
+                <ProjectorTools lobby={view} session={session} serverNow={serverNow} />
+              )}
+              <Button
+                variant="ghost"
+                aria-label="Enter fullscreen"
+                onClick={() => void document.documentElement.requestFullscreen?.().catch(() => {})}
+              >
+                <Maximize strokeWidth={2.25} />
+              </Button>
+            </div>
+            <span>Listen. Speak. Connect.</span>
+          </footer>
+        )}
       </main>
     </SessionBoundary>
   );

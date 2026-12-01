@@ -9,6 +9,7 @@ import type { GameViews } from "@cangsplayground/ui";
 import { HostGame } from "../src/components/HostGame";
 import { gameViews } from "../src/games/registry";
 import { projectorBody } from "../src/routes/Display";
+import Display from "../src/routes/Display";
 import Host from "../src/routes/Host";
 import Player from "../src/routes/Player";
 import { useLobbyStore } from "../src/store";
@@ -118,6 +119,13 @@ it("HostGame does not render the session slot while configuring", () => {
   lobby.game!.stage = "CONFIGURING";
   expect(hostMarkup(lobby)).not.toContain("host-slot");
 });
+it("uses an opt-in game-specific configuration form and retains the generic form for other games", () => {
+  gameViews["test-session"] = { ...sessionViews, HostConfigForm: () => <p>custom-config-slot</p> };
+  const lobby = sessionLobby();
+  lobby.game!.stage = "CONFIGURING";
+  expect(hostMarkup(lobby)).toContain("custom-config-slot");
+  expect(hostMarkup(spyLobby())).not.toContain("custom-config-slot");
+});
 
 it("Who's the Spy keeps the All groups panel", () => {
   expect(hostMarkup(spyLobby())).toContain("All groups");
@@ -126,6 +134,29 @@ it("Who's the Spy keeps the All groups panel", () => {
 it("Host hides the fixed core controls for an active session game", async () => {
   await renderRoute("host");
   expect(container.querySelector(".host-fixed-controls")).toBeNull();
+});
+it("allows an opted-in ungrouped session player and uses the full-bleed shell", async () => {
+  gameViews["test-session"] = {
+    ...sessionViews,
+    allowUngroupedPlayerScreen: true,
+    fullBleedPlayerScreen: true,
+  };
+  const lobby = sessionLobby();
+  lobby.viewer = { kind: "player", playerId: "p0" };
+  lobby.me = { playerId: "p0", groupId: null, name: "Ada" };
+  useLobbyStore.getState().sync(lobby);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/play/ABC234"]}>
+        <Routes>
+          <Route path="/play/:code" element={<Player />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  expect(container.textContent).toContain("player-slot for Ada");
+  expect(container.querySelector(".player-header")).toBeNull();
+  expect(container.querySelector(".player-session-full")).toBeTruthy();
 });
 
 it("Host keeps Prepare in the fixed bar while configuring a session game", async () => {
@@ -209,4 +240,27 @@ it("projectorBody selects the session screen only while active", () => {
   expect(projectorBody(null, sessionViews)).toBeNull();
   expect(projectorBody(sessionLobby().game, gameViews["whos-the-spy"])).toBeNull();
   expect(projectorBody(sessionLobby().game, undefined)).toBeNull();
+});
+it("removes the outer projector chrome only for an opted-in session screen", async () => {
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response("{}", { status: 200 }));
+  gameViews["test-session"] = { ...sessionViews, fullBleedProjectorScreen: true };
+  const lobby = sessionLobby();
+  lobby.viewer = { kind: "projector" };
+  lobby.me = null;
+  useLobbyStore.getState().sync(lobby);
+  await act(async () =>
+    root.render(
+      <MemoryRouter initialEntries={["/display/ABC234"]}>
+        <Routes>
+          <Route path="/display/:code" element={<Display />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
+  );
+  expect(container.textContent).toContain("projector-slot");
+  expect(container.querySelector(".projector-header")).toBeNull();
+  expect(container.querySelector(".projector-footer")).toBeNull();
+  fetchMock.mockRestore();
 });

@@ -286,12 +286,7 @@
     width: 2.2cqw;
     height: 2.2cqw;
   }
-  @keyframes annin {
-    from {
-      transform: translateY(100%);
-      opacity: 0;
-    }
-  }
+
   .podium {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
@@ -378,4 +373,13 @@
   .bs-game .pring .val {
     transition: none;
   }
+}
+
+
+
+  @keyframes annin {
+from {
+  transform: translateY(100%);
+  opacity: 0;
+}
 }

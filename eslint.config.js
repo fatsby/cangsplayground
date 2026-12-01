@@ -7,7 +7,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     // Node script that also runs callbacks inside browser pages (page.evaluate).
-    files: ["scripts/**/*.mjs"],
+    files: ["scripts/**/*.mjs", "docs/e2e-reports/**/scripts/*.mjs"],
     languageOptions: {
       globals: {
         console: "readonly",

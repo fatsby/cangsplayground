@@ -6,6 +6,9 @@ import { registry } from "../src/games/registry.js";
 import { buildView } from "../src/broadcast.js";
 
 describe("Bomb Squad integration foundation", () => {
+  it("registers Bomb Squad in the server catalog", () => {
+    expect(registry.get("bomb-squad")).toBe(bombSquad);
+  });
   it("uses real lobby deadlines and token reconnect while filtering private state", () => {
     let now = 0;
     registry.set(bombSquad.id, bombSquad);
@@ -47,6 +50,20 @@ describe("Bomb Squad integration foundation", () => {
       );
       for (const secret of ["priority", "walls", "puzzle", "manual"])
         expect(waitingView).not.toContain(secret);
+      const active = lobby.game!.shared as Session;
+      now = active.teams[0]!.deadline!;
+      for (const deadline of lobby.sharedDeadlines())
+        lobby.expireSharedDeadline(lobby.game!, deadline);
+      const team = (lobby.game!.shared as Session).teams[0]!;
+      const force = {
+        type: "bomb:force-next",
+        payload: { teamId: team.id, attempt: team.attempt, actionId: "force-test" },
+      };
+      lobby.hostAction(force);
+      expect(() => lobby.hostAction(force)).not.toThrow();
+      expect(
+        (lobby.game!.shared as Session).audit.filter((entry) => entry.actionId === "force-test"),
+      ).toHaveLength(1);
     } finally {
       registry.delete(bombSquad.id);
     }

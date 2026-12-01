@@ -33,6 +33,7 @@ it.each([
   el.innerHTML = renderToStaticMarkup(<ProjectorWall teams={teams} elapsed={20} />);
   expect(el.querySelector(`.${layout}`)).toBeTruthy();
   expect(el.textContent).toContain("LIVE OPS");
+  expect(el.textContent).toContain("DEFUSING");
   if (count < 7)
     expect([...el.querySelectorAll(".tp-h b")].map((node) => node.textContent)).toEqual(
       teams.map((team) => team.name),

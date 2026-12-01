@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { startSession, sessionAction, settleSession, sessionDeadlines } from "../src/session";
 import { validateConfig } from "../src/config";
 import { projectSession } from "../src/session-view";
-import { inspectModule } from "../src/session";
+import { inspectModule, forceNext } from "../src/session";
 
 const config = validateConfig({}).data!;
 const groups = [
@@ -56,6 +56,7 @@ describe("session lifecycle", () => {
       solved: 0,
       total: 3,
       rank: 1,
+      duration: 360,
     });
     for (const secret of ["priority", "walls", "puzzle", "manual"])
       expect(publicPayload).not.toContain(secret);
@@ -145,6 +146,13 @@ describe("session lifecycle", () => {
     const team = ended.teams[0]!;
     expect(team).toMatchObject({ phase: "result", outcome: "exploded", attempt: 1 });
     expect(team.history).toHaveLength(1);
+    const defuserView = projectSession(ended, { kind: "player", playerId: team.defuser! });
+    expect(defuserView.teams[0]).toMatchObject({
+      canNext: true,
+      result: { outcome: "exploded", score: { total: 0 } },
+    });
+    const expertView = projectSession(ended, { kind: "player", playerId: "a1" });
+    expect(expertView.teams[0]).toMatchObject({ canNext: false });
     expect(settleSession(ended, 375000, rng)).toEqual(ended);
     expect(
       sessionAction(ended, "a1", { type: "next", actionId: "n", attempt: 1 }, 375001, rng),
@@ -191,6 +199,11 @@ describe("session lifecycle", () => {
     const host = JSON.stringify(projectSession(inspected, { kind: "host" }));
     expect(host).toContain("inspection");
     expect(host).toContain(chosen.id);
+    const defaultHost = projectSession(active, { kind: "host" });
+    expect(defaultHost.teams[0]).toMatchObject({
+      moduleSummaries: expect.arrayContaining([expect.objectContaining({ id: chosen.id })]),
+    });
+    expect(JSON.stringify(defaultHost)).not.toContain("walls");
     for (const other of [
       { kind: "projector" } as const,
       { kind: "player", playerId: "a1" } as const,
@@ -207,5 +220,25 @@ describe("session lifecycle", () => {
       result.teams.every((team) => team.phase === "finished" && team.outcome === "incomplete"),
     ).toBe(true);
     expect(settleSession(result, 15000, rng)).toEqual(result);
+  });
+  it("audits an authorized forced continuation and rejects a stale repeat", () => {
+    const result = settleSession(startSession(config, groups, 0), 375000, rng);
+    const next = forceNext(result, "a", 1, "force-1", 375001);
+    expect(next.teams[0]?.phase).toBe("volunteer");
+    expect(next.audit).toEqual([
+      expect.objectContaining({ action: "force-next", teamId: "a", at: 375001 }),
+    ]);
+    expect(forceNext(next, "a", 1, "force-1", 375002)).toEqual(next);
+  });
+  it('finishes fixed-count teams and ends the session once every team reaches the count', () => {
+    const oneBomb = { ...config, bombCount: 1 };
+    const finished = settleSession(startSession(oneBomb, groups, 0), 375000, rng);
+    expect(finished.ended).toBe(true);
+    expect(finished.teams.every(team => team.phase === 'finished' && team.history.length === 1)).toBe(true);
+    const view = projectSession(finished, { kind: 'player', playerId: 'a1' });
+    expect(view.teams[0]).toMatchObject({ phase: 'finished', summary: { attempts: 1, defused: 0, points: 0 } });
+    expect(view.teams[0]).toMatchObject({ history: [{ attempt: 1, outcome: 'exploded' }], contributions: expect.arrayContaining([{ id: 'a2', defuser: 1, expert: 0 }]) });
+    expect(view.teams[1]).not.toHaveProperty('history');
+    expect(JSON.stringify(view)).not.toContain('walls');
   });
 });

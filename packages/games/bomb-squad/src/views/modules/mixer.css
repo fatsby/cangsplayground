@@ -147,30 +147,13 @@
   .layer.rise {
     animation: rise 0.32s ease-out;
   }
-  @keyframes rise {
-    from {
-      transform: scaleY(0);
-    }
-  }
+
   .stream {
     transform-box: fill-box;
     transform-origin: 50% 0;
     animation: stream 0.5s ease-in forwards;
   }
-  @keyframes stream {
-    0% {
-      transform: scaleY(0);
-      opacity: 1;
-    }
-    60% {
-      transform: scaleY(1);
-      opacity: 1;
-    }
-    100% {
-      transform: scaleY(1);
-      opacity: 0;
-    }
-  }
+
   .murky .liquid-tint {
     opacity: 0.75;
   }
@@ -181,16 +164,7 @@
   .bubble {
     animation: bub 1.2s ease-in infinite;
   }
-  @keyframes bub {
-    from {
-      transform: translateY(0);
-      opacity: 0.9;
-    }
-    to {
-      transform: translateY(-60px);
-      opacity: 0;
-    }
-  }
+
   .ladder {
     list-style: none;
     margin: 0;
@@ -299,5 +273,35 @@
     justify-content: center;
     box-shadow: 0 4px 0 #a16207;
     width: 100%;
+  }
+}
+
+  @keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+  @keyframes stream {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+  @keyframes bub {
+  from {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateY(-60px);
+    opacity: 0;
   }
 }

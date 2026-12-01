@@ -2,6 +2,7 @@ import { PlayerAvatar } from "@cangsplayground/ui";
 import type { AvatarConfig } from "@cangsplayground/core";
 import "./base.css";
 import "./projector.css";
+import { HudIcon } from "./icons";
 
 export interface ProjectorTeam {
   id: string;
@@ -21,6 +22,30 @@ export interface ProjectorTeam {
 }
 const clock = (seconds: number) =>
   `${String(Math.floor(Math.max(0, seconds) / 60)).padStart(2, "0")}:${String(Math.max(0, Math.floor(seconds)) % 60).padStart(2, "0")}`;
+const phaseLabel = (phase: string) =>
+  (
+    ({
+      active: "DEFUSING",
+      volunteer: "PICKING DEFUSER",
+      reveal: "PICKING DEFUSER",
+      defused: "DEFUSED",
+      exploded: "EXPLODED",
+      paused: "PAUSED",
+      waiting: "WAITING",
+    }) as Record<string, string>
+  )[phase] ?? phase.toUpperCase();
+const phaseIcon = (phase: string) =>
+  phase === "active"
+    ? "bomb"
+    : phase === "volunteer" || phase === "reveal"
+      ? "hand"
+      : phase === "defused"
+        ? "shield"
+        : phase === "exploded"
+          ? "burst"
+          : phase === "paused"
+            ? "pause"
+            : "glass";
 function Ring({ team }: { team: ProjectorTeam }) {
   const live = team.phase === "active" || team.phase === "paused";
   const fraction = Math.max(0, Math.min(1, team.seconds / team.duration));
@@ -42,7 +67,9 @@ function Ring({ team }: { team: ProjectorTeam }) {
           strokeDashoffset={live ? circumference * (1 - fraction) : circumference}
         />
       </svg>
-      <b aria-hidden="true">{live ? clock(team.seconds) : "—"}</b>
+      <b aria-hidden="true">
+        {live ? clock(team.seconds) : <HudIcon name={phaseIcon(team.phase)} />}
+      </b>
       <small aria-hidden="true">
         {live ? `#${String(team.attempt).padStart(2, "0")} ${team.difficulty.toUpperCase()}` : ""}
       </small>
@@ -160,7 +187,7 @@ export function ProjectorWall({
                     <Ring team={team} />
                     <Pips team={team} />
                     <Lamps team={team} />
-                    <span>{team.phase.toUpperCase()}</span>
+                    <span>{phaseLabel(team.phase)}</span>
                     <span className="tp-score">{team.points}</span>
                   </div>
                 ))}
@@ -175,7 +202,10 @@ export function ProjectorWall({
                   <div className="tp-h">
                     <b>{team.name}</b>
                     <span className="rank">#{team.rank}*</span>
-                    <span className="ph">{team.phase.toUpperCase()}</span>
+                    <span className="ph">
+                      <HudIcon name={phaseIcon(team.phase)} />
+                      {phaseLabel(team.phase)}
+                    </span>
                   </div>
                   <Ring team={team} />
                   <div className="tp-st">
@@ -192,6 +222,7 @@ export function ProjectorWall({
                       </span>
                     </div>
                     <div className="tp-def">
+                      <HudIcon name="bomb" />{" "}
                       {team.defuser && (
                         <span className="pid">
                           <PlayerAvatar

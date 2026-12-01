@@ -54,12 +54,7 @@
   .wire .cutfx {
     animation: snip 0.28s ease-out;
   }
-  @keyframes snip {
-    from {
-      transform: scaleX(0.6);
-      opacity: 0.3;
-    }
-  }
+
 
   /* keypad */
 
@@ -77,5 +72,12 @@
     justify-content: center;
     box-shadow: 0 4px 0 #a16207;
     width: 100%;
+  }
+}
+
+  @keyframes snip {
+  from {
+    transform: scaleX(0.6);
+    opacity: 0.3;
   }
 }

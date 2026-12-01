@@ -66,14 +66,7 @@
   .unit .ledrow i.chg {
     animation: ledpop 0.3s ease-out;
   }
-  @keyframes ledpop {
-    0% {
-      transform: scale(0.4);
-    }
-    100% {
-      transform: none;
-    }
-  }
+
   .device.hap::after {
     content: "";
     position: absolute;
@@ -127,5 +120,14 @@
     font: 700 12px var(--mono);
     letter-spacing: 0.04em;
     color: var(--tx);
+  }
+}
+
+  @keyframes ledpop {
+  0% {
+    transform: scale(0.4);
+  }
+  100% {
+    transform: none;
   }
 }

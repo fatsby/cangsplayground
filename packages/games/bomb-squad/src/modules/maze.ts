@@ -122,14 +122,22 @@ export function generateMaze(difficulty: Difficulty, rng: Rng): MazeState {
     if (candidates.length) {
       const [position, goal] = candidates[randomIndex(candidates.length)]!;
       const candidate = { ...state, position, goal, trail: [position] };
+      if (difficulty === "easy") return candidate;
+      const safeEdges = [...open].filter((edge) => {
+        const distance = shortestMazePath({ ...candidate, blockedEdges: [edge] });
+        return distance !== null && distance >= min! && distance <= max!;
+      });
+      if (!safeEdges.length) continue;
+      const withEdge = { ...candidate, blockedEdges: [safeEdges[randomIndex(safeEdges.length)]!] };
+      if (difficulty === "medium") return withEdge;
       const safeObstacles = points.filter((point) => {
         if (key(point) === key(position) || key(point) === key(goal)) return false;
-        const distance = shortestMazePath({ ...candidate, forbiddenCells: [key(point)] });
+        const distance = shortestMazePath({ ...withEdge, forbiddenCells: [key(point)] });
         return distance !== null && distance >= min! && distance <= max!;
       });
       if (safeObstacles.length)
         return {
-          ...candidate,
+          ...withEdge,
           forbiddenCells: [key(safeObstacles[randomIndex(safeObstacles.length)]!)],
         };
     }

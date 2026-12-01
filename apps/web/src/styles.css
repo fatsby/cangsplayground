@@ -142,6 +142,16 @@
   flex-direction: column;
   gap: 24px;
 }
+.player-screen.player-session-full {
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  background: #111318;
+  animation: none;
+}
+.player-session-full > .player-game {
+  gap: 0;
+}
 .player-header {
   display: flex;
   align-items: center;
@@ -368,6 +378,15 @@
   position: relative;
   font-size: 28px;
   font-weight: 600;
+}
+.projector.projector-session-full {
+  padding: 0;
+  gap: 0;
+  background: #0a0c10;
+}
+.projector-session-full .projector-content {
+  gap: 0;
+  justify-content: center;
 }
 .projector::before {
   content: "";

@@ -3,7 +3,7 @@ import type { projectKeypadDefuser, SymbolId } from "../../modules/keypad";
 import "../base.css";
 import "./keypad.css";
 
-function Symbol({ id }: { id: SymbolId }) {
+export function Symbol({ id }: { id: SymbolId }) {
   return (
     <svg className="sym" viewBox="0 0 100 100" aria-hidden="true">
       {id === "star" ? (

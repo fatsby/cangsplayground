@@ -33,6 +33,13 @@ export default function Player() {
     group = view?.groups.find((g) => g.id === view.me?.groupId),
     runtime = session?.groups.find((g) => g.groupId === group?.id),
     SessionScreen = session ? gameViews[session.gameId]?.PlayerSessionScreen : undefined;
+  const sessionViews = session ? gameViews[session.gameId] : undefined;
+  const showSession = !!(
+    session?.stage === "ACTIVE" &&
+    SessionScreen &&
+    (group || sessionViews?.allowUngroupedPlayerScreen)
+  );
+  const fullBleed = !!(showSession && sessionViews?.fullBleedPlayerScreen);
   useWakeLock(
     runtime?.phase === "RUNNING" || !!(group && session?.stage === "ACTIVE" && SessionScreen),
   );
@@ -94,32 +101,34 @@ export default function Player() {
     <SessionBoundary code={code} error={error}>
       <MobileToaster />
       <main
-        className={`mobile-screen player-screen ${group ? "player-team" : ""}`}
+        className={`mobile-screen player-screen ${group && !fullBleed ? "player-team" : ""} ${fullBleed ? "player-session-full" : ""}`}
         style={group ? teamVars(group.index) : undefined}
       >
         {!view || !view.me ? (
           <Loading />
         ) : (
           <>
-            <header className="player-header">
-              <strong className="cp-person">
-                <PlayerIdentity
-                  player={view.players.find((p) => p.id === view.me!.playerId)}
-                  playerId={view.me.playerId}
-                >
-                  {view.me.name}
-                </PlayerIdentity>
-              </strong>
-              {session?.clock && (
-                <GameClock
-                  clock={session.clock}
-                  groups={session.groups}
-                  serverNow={serverNow}
-                  size="compact"
-                />
-              )}
-              {group && <TeamBadge teamIndex={group.index} />}
-            </header>
+            {!fullBleed && (
+              <header className="player-header">
+                <strong className="cp-person">
+                  <PlayerIdentity
+                    player={view.players.find((p) => p.id === view.me!.playerId)}
+                    playerId={view.me.playerId}
+                  >
+                    {view.me.name}
+                  </PlayerIdentity>
+                </strong>
+                {session?.clock && (
+                  <GameClock
+                    clock={session.clock}
+                    groups={session.groups}
+                    serverNow={serverNow}
+                    size="compact"
+                  />
+                )}
+                {group && <TeamBadge teamIndex={group.index} />}
+              </header>
+            )}
             {!session && !voting && view.players.find((p) => p.id === view.me!.playerId) && (
               <AvatarEditor player={view.players.find((p) => p.id === view.me!.playerId)!} />
             )}
@@ -130,6 +139,16 @@ export default function Player() {
                 disabled={connection !== "online"}
                 onCast={(gameId) => void castGameVote(gameId)}
               />
+            ) : showSession && SessionScreen && session ? (
+              <section className="player-game cp-stack">
+                <SessionScreen
+                  lobby={view}
+                  session={session}
+                  me={view.me}
+                  serverNow={serverNow}
+                  act={act}
+                />
+              </section>
             ) : !group ? (
               <>
                 <Waiting
@@ -144,16 +163,6 @@ export default function Player() {
                   <span>{view.players.length === 1 ? "player" : "players"} in the lobby</span>
                 </Panel>
               </>
-            ) : session?.stage === "ACTIVE" && SessionScreen ? (
-              <section className="player-game cp-stack">
-                <SessionScreen
-                  lobby={view}
-                  session={session}
-                  me={view.me}
-                  serverNow={serverNow}
-                  act={act}
-                />
-              </section>
             ) : !runtime || !session || session.stage === "CONFIGURING" ? (
               <section className="team-stage cp-stack">
                 <div className="team-symbol">
