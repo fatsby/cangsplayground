@@ -26,6 +26,8 @@ export function PlayerSessionScreen({
   const [now, setNow] = useState(serverNow);
   const [pending, setPending] = useState(false);
   const [settings, setSettings] = useState(false);
+  // Final bomb: the result the player already read, so the summary can follow it locally.
+  const [resultRead, setResultRead] = useState<string | null>(null);
   const lastActive = useRef<
     | (
         | {
@@ -385,6 +387,35 @@ export function PlayerSessionScreen({
           seconds={seconds}
         />
       );
+  } else if (
+    team.phase === "finished" &&
+    team.outcome !== "incomplete" &&
+    "result" in team &&
+    team.result &&
+    "resultModules" in team &&
+    team.resultModules &&
+    resultRead !== team.result.bombId
+  ) {
+    const bombId = team.result.bombId;
+    content = (
+      <ResultPhase
+        outcome={team.result.outcome}
+        reason={team.result.reason}
+        score={team.result.score}
+        modules={team.resultModules}
+        remaining={team.result.remaining}
+        strikes={team.strikes}
+        maxStrikes={team.maxStrikes}
+        attempt={team.attempt}
+        difficulty={team.difficulty}
+        points={team.points}
+        rank={team.rank}
+        canNext={false}
+        pending={false}
+        onNext={() => {}}
+        onSummary={() => setResultRead(bombId)}
+      />
+    );
   } else if (
     team.phase === "finished" &&
     "history" in team &&

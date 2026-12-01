@@ -29,6 +29,7 @@ export function ResultPhase({
   defuser,
   pending,
   onNext,
+  onSummary,
 }: {
   outcome: "defused" | "exploded";
   reason: "time" | "strikes" | "defused";
@@ -45,6 +46,8 @@ export function ResultPhase({
   defuser?: { id: string; name: string; avatar?: AvatarConfig };
   pending: boolean;
   onNext: () => void;
+  /** Final bomb only: opens the team summary locally (no server action) once the result was read. */
+  onSummary?: () => void;
 }) {
   const success = outcome === "defused";
   const solved = modules.filter((module) => module.solved).length;
@@ -149,7 +152,11 @@ export function ResultPhase({
         </div>
       </div>
       <div className="foot">
-        {canNext ? (
+        {onSummary ? (
+          <button className="pbtn" onClick={onSummary}>
+            TEAM SUMMARY <HudIcon name="chev" />
+          </button>
+        ) : canNext ? (
           <button className="pbtn" disabled={pending} onClick={onNext}>
             NEXT BOMB <HudIcon name="chev" />
           </button>
