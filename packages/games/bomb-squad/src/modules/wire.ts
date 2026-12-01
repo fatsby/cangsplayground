@@ -22,7 +22,7 @@ export function generateWire(difficulty: Difficulty, rng: Rng): WireState {
   const [count, required] = { easy: [4, 2], medium: [5, 3], hard: [6, 4] }[difficulty]!;
   const choices: WireColor[] = shuffle(colors, rng);
   const roll = rng();
-  const variant = roll < .5 ? "first" : roll < .75 ? "last" : "bottom";
+  const variant = roll < 0.5 ? "first" : roll < 0.75 ? "last" : "bottom";
   if (count! > choices.length)
     choices.push(choices[Math.min(choices.length - 1, Math.floor(rng() * choices.length))]!);
   return {
@@ -45,8 +45,12 @@ export function cutWire(
     .map((strip, index) => ({ strip, index }))
     .filter(({ strip }) => !strip.cut)
     .sort((a, b) => {
-      const difference = state.priority.indexOf(a.strip.color) - state.priority.indexOf(b.strip.color);
-      return (state.variant === "last" ? -difference : difference) || (state.variant === "bottom" ? b.index - a.index : a.index - b.index);
+      const difference =
+        state.priority.indexOf(a.strip.color) - state.priority.indexOf(b.strip.color);
+      return (
+        (state.variant === "last" ? -difference : difference) ||
+        (state.variant === "bottom" ? b.index - a.index : a.index - b.index)
+      );
     })[0]?.strip;
   if (next?.id !== id) return { status: "wrong", state };
   const strips = state.strips.map((item) => (item.id === id ? { ...item, cut: true } : item));

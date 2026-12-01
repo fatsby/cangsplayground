@@ -185,7 +185,11 @@ export function BombHud(props: HudProps) {
             TIMER FROZEN
           </div>
         )}
-        {props.pending && <div className="hud-pending" role="status"><span className="dots">VALIDATING</span></div>}
+        {props.pending && (
+          <div className="hud-pending" role="status">
+            <span className="dots">VALIDATING</span>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -230,16 +230,28 @@ describe("session lifecycle", () => {
     ]);
     expect(forceNext(next, "a", 1, "force-1", 375002)).toEqual(next);
   });
-  it('finishes fixed-count teams and ends the session once every team reaches the count', () => {
+  it("finishes fixed-count teams and ends the session once every team reaches the count", () => {
     const oneBomb = { ...config, bombCount: 1 };
     const finished = settleSession(startSession(oneBomb, groups, 0), 375000, rng);
     expect(finished.ended).toBe(true);
-    expect(finished.teams.every(team => team.phase === 'finished' && team.history.length === 1)).toBe(true);
-    const view = projectSession(finished, { kind: 'player', playerId: 'a1' });
-    expect(projectSession(finished, { kind: 'projector' }).aggregate).toEqual({ defused: 0, modules: 0, players: 6 });
-    expect(view.teams[0]).toMatchObject({ phase: 'finished', summary: { attempts: 1, defused: 0, points: 0 } });
-    expect(view.teams[0]).toMatchObject({ history: [{ attempt: 1, outcome: 'exploded' }], contributions: expect.arrayContaining([{ id: 'a2', defuser: 1, expert: 0 }]) });
-    expect(view.teams[1]).not.toHaveProperty('history');
-    expect(JSON.stringify(view)).not.toContain('walls');
+    expect(
+      finished.teams.every((team) => team.phase === "finished" && team.history.length === 1),
+    ).toBe(true);
+    const view = projectSession(finished, { kind: "player", playerId: "a1" });
+    expect(projectSession(finished, { kind: "projector" }).aggregate).toEqual({
+      defused: 0,
+      modules: 0,
+      players: 6,
+    });
+    expect(view.teams[0]).toMatchObject({
+      phase: "finished",
+      summary: { attempts: 1, defused: 0, points: 0 },
+    });
+    expect(view.teams[0]).toMatchObject({
+      history: [{ attempt: 1, outcome: "exploded" }],
+      contributions: expect.arrayContaining([{ id: "a2", defuser: 1, expert: 0 }]),
+    });
+    expect(view.teams[1]).not.toHaveProperty("history");
+    expect(JSON.stringify(view)).not.toContain("walls");
   });
 });

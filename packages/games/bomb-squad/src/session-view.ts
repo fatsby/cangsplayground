@@ -79,20 +79,24 @@ export function projectSession(session: Session, viewer: Viewer) {
       roster: [...team.roster],
       volunteers: [...team.volunteers],
       minimum: session.config.minTeamSize,
-      ...(team.phase === "finished" ? {
-        history: team.history.map((result, index) => ({
-          attempt: index + 1,
-          difficulty: difficultyFor(session.config.difficulty, index + 1),
-          outcome: result.outcome,
-          points: result.score.total,
-          solved: result.assignments.filter((assignment) => assignment.solved).length,
-        })),
-        contributions: team.roster.map((id) => ({
-          id,
-          defuser: team.history.filter((result) => result.defuser === id).length,
-          expert: team.history.filter((result) => result.roster.includes(id) && result.defuser !== id).length,
-        })),
-      } : {}),
+      ...(team.phase === "finished"
+        ? {
+            history: team.history.map((result, index) => ({
+              attempt: index + 1,
+              difficulty: difficultyFor(session.config.difficulty, index + 1),
+              outcome: result.outcome,
+              points: result.score.total,
+              solved: result.assignments.filter((assignment) => assignment.solved).length,
+            })),
+            contributions: team.roster.map((id) => ({
+              id,
+              defuser: team.history.filter((result) => result.defuser === id).length,
+              expert: team.history.filter(
+                (result) => result.roster.includes(id) && result.defuser !== id,
+              ).length,
+            })),
+          }
+        : {}),
     };
     if ((team.phase === "result" || team.phase === "finished") && team.bomb)
       return {
@@ -156,9 +160,21 @@ export function projectSession(session: Session, viewer: Viewer) {
     endsAt: session.endsAt,
     teams,
     aggregate: {
-      defused: session.teams.reduce((sum, team) => sum + team.history.filter(result => result.outcome === "defused").length, 0),
-      modules: session.teams.reduce((sum, team) => sum + team.history.reduce((total, result) => total + result.assignments.filter(assignment => assignment.solved).length, 0), 0),
-      players: new Set(session.teams.flatMap(team => team.roster)).size,
+      defused: session.teams.reduce(
+        (sum, team) => sum + team.history.filter((result) => result.outcome === "defused").length,
+        0,
+      ),
+      modules: session.teams.reduce(
+        (sum, team) =>
+          sum +
+          team.history.reduce(
+            (total, result) =>
+              total + result.assignments.filter((assignment) => assignment.solved).length,
+            0,
+          ),
+        0,
+      ),
+      players: new Set(session.teams.flatMap((team) => team.roster)).size,
     },
     ...(viewer.kind === "host" && inspectedTeam && inspectedModule
       ? {

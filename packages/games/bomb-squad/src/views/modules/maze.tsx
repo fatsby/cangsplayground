@@ -53,7 +53,20 @@ export function MazeWorkspace({
         tabIndex={0}
         onKeyDown={keyboard}
         role="img"
-        aria-label={`Maze grid. You are at ${coord(position)}, exit at ${coord(goal)}. ${state.forbiddenCells.map(value => { const [x, y] = value.split(",").map(Number); return `Blocked cell ${coord({ x: x!, y: y! })}.`; }).join(" ")} ${state.blockedEdges.map(value => { const points = value.split(":").map(part => { const [x, y] = part.split(",").map(Number); return coord({ x: x!, y: y! }); }); return `Blocked edge ${points.join(" to ")}.`; }).join(" ")} ${trail.length - 1} valid moves.`}
+        aria-label={`Maze grid. You are at ${coord(position)}, exit at ${coord(goal)}. ${state.forbiddenCells
+          .map((value) => {
+            const [x, y] = value.split(",").map(Number);
+            return `Blocked cell ${coord({ x: x!, y: y! })}.`;
+          })
+          .join(" ")} ${state.blockedEdges
+          .map((value) => {
+            const points = value.split(":").map((part) => {
+              const [x, y] = part.split(",").map(Number);
+              return coord({ x: x!, y: y! });
+            });
+            return `Blocked edge ${points.join(" to ")}.`;
+          })
+          .join(" ")} ${trail.length - 1} valid moves.`}
       >
         <svg
           viewBox={`0 0 ${offset + width * cell + 2} ${offset + height * cell + 2}`}
@@ -124,12 +137,23 @@ export function MazeWorkspace({
             <circle key={i} cx={cx(p.x)} cy={cx(p.y)} r={cell * 0.09} fill="#FFBF47" opacity=".7" />
           ))}
           {state.blockedEdges.map((edge) => {
-            const [a, b] = edge.split(":").map(part => part!.split(",").map(Number));
+            const [a, b] = edge.split(":").map((part) => part!.split(",").map(Number));
             if (!a || !b) return null;
             const x = (cx(a[0]!) + cx(b[0]!)) / 2;
             const y = (cx(a[1]!) + cx(b[1]!)) / 2;
             const horizontal = a[1] === b[1];
-            return <line key={edge} x1={horizontal ? x : x - cell * .32} y1={horizontal ? y - cell * .32 : y} x2={horizontal ? x : x + cell * .32} y2={horizontal ? y + cell * .32 : y} stroke="#EF4444" strokeWidth="4" strokeLinecap="round" />;
+            return (
+              <line
+                key={edge}
+                x1={horizontal ? x : x - cell * 0.32}
+                y1={horizontal ? y - cell * 0.32 : y}
+                x2={horizontal ? x : x + cell * 0.32}
+                y2={horizontal ? y + cell * 0.32 : y}
+                stroke="#EF4444"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            );
           })}
           {state.forbiddenCells.map((value) => {
             const [x, y] = value.split(",").map(Number);

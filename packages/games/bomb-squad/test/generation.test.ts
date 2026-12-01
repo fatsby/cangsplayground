@@ -49,18 +49,29 @@ it("simulates each generated rule over many seeds and all difficulties", () => {
   for (const difficulty of ["easy", "medium", "hard"] as const)
     for (let seed = 0; seed < 100; seed++) {
       let wire = generateWire(difficulty, rng(seed));
-      for (const { strip } of wire.strips.map((strip, index) => ({ strip, index }))
+      for (const { strip } of wire.strips
+        .map((strip, index) => ({ strip, index }))
         .sort((a, b) => {
           const diff = wire.priority.indexOf(a.strip.color) - wire.priority.indexOf(b.strip.color);
-          return (wire.variant === "last" ? -diff : diff) || (wire.variant === "bottom" ? b.index - a.index : a.index - b.index);
+          return (
+            (wire.variant === "last" ? -diff : diff) ||
+            (wire.variant === "bottom" ? b.index - a.index : a.index - b.index)
+          );
         })
         .slice(0, wire.required))
         wire = cutWire(wire, strip.id).state;
       expect(wire.solved).toBe(true);
       let keypad = generateKeypad(difficulty, rng(seed));
       while (!keypad.solved) {
-        const reverse = keypad.variant === "last" || (keypad.variant === "alternate" && keypad.completed.length % 2 === 1);
-        const key = keypad.layout.filter(item => !keypad.completed.includes(item)).sort((a, b) => (keypad.priority.indexOf(a) - keypad.priority.indexOf(b)) * (reverse ? -1 : 1))[0]!;
+        const reverse =
+          keypad.variant === "last" ||
+          (keypad.variant === "alternate" && keypad.completed.length % 2 === 1);
+        const key = keypad.layout
+          .filter((item) => !keypad.completed.includes(item))
+          .sort(
+            (a, b) =>
+              (keypad.priority.indexOf(a) - keypad.priority.indexOf(b)) * (reverse ? -1 : 1),
+          )[0]!;
         const step = pressKey(keypad, key);
         expect(["correct", "solved"]).toContain(step.status);
         keypad = step.state;
@@ -70,10 +81,21 @@ it("simulates each generated rule over many seeds and all difficulties", () => {
       for (const id of battery.steps) battery = toggleBattery(battery, id).state;
       expect(battery.solved).toBe(true);
       const mixer = generateMixer(difficulty, rng(seed));
-      const vials = [...mixer.vials].sort((a, b) => mixer.priority.indexOf(a.color) - mixer.priority.indexOf(b.color));
+      const vials = [...mixer.vials].sort(
+        (a, b) => mixer.priority.indexOf(a.color) - mixer.priority.indexOf(b.color),
+      );
       if (mixer.variant === "last") vials.reverse();
-      if (mixer.variant === "alternate") { const remaining = [...vials]; vials.length = 0; while (remaining.length) { vials.push(remaining.shift()!); if (remaining.length) vials.push(remaining.pop()!); } }
-      const draft = vials.slice(0, mixer.required).map((vial) => ({ vialId: vial.id, units: mixer.units }));
+      if (mixer.variant === "alternate") {
+        const remaining = [...vials];
+        vials.length = 0;
+        while (remaining.length) {
+          vials.push(remaining.shift()!);
+          if (remaining.length) vials.push(remaining.pop()!);
+        }
+      }
+      const draft = vials
+        .slice(0, mixer.required)
+        .map((vial) => ({ vialId: vial.id, units: mixer.units }));
       expect(submitMixer(mixer, draft).status).toBe("solved");
     }
 });

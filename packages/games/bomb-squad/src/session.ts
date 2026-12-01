@@ -114,7 +114,9 @@ export function forceNext(
   if (next === session) return session;
   return {
     ...next,
-    audit: [...next.audit, { action: "force-next" as const, teamId, at: now, actionId }].slice(-200),
+    audit: [...next.audit, { action: "force-next" as const, teamId, at: now, actionId }].slice(
+      -200,
+    ),
   };
 }
 export function sessionDeadlines(session: Session) {
@@ -215,7 +217,12 @@ export function sessionAction(
             Math.max(0, (team.deadline - now) / 1000),
           )
         : nextTeam;
-    return { ...session, teams, ended: session.config.sessionMode === "count" && teams.every(item => item.phase === "finished") };
+    return {
+      ...session,
+      teams,
+      ended:
+        session.config.sessionMode === "count" && teams.every((item) => item.phase === "finished"),
+    };
   }
   if (
     action.type !== "volunteer" ||
@@ -308,7 +315,12 @@ export function settleSession(current: Session, now: number, rng: Rng): Session 
     else updated = { ...team, deadline: null };
     const teams = [...session.teams];
     teams[index] = updated;
-    session = { ...session, teams, ended: session.config.sessionMode === 'count' && teams.every(item => item.phase === 'finished') };
+    session = {
+      ...session,
+      teams,
+      ended:
+        session.config.sessionMode === "count" && teams.every((item) => item.phase === "finished"),
+    };
   }
 }
 function finalize(
@@ -329,7 +341,8 @@ function finalize(
   });
   return {
     ...team,
-    phase: config.sessionMode === 'count' && team.attempt >= config.bombCount ? 'finished' : team.phase,
+    phase:
+      config.sessionMode === "count" && team.attempt >= config.bombCount ? "finished" : team.phase,
     points: team.points + score.total,
     history: [
       ...team.history,
@@ -342,7 +355,10 @@ function finalize(
         remaining,
         defuser: team.defuser!,
         roster: [...team.roster],
-        assignments: team.bomb.modules.map(module => ({ owner: module.owner, solved: module.puzzle.state.solved })),
+        assignments: team.bomb.modules.map((module) => ({
+          owner: module.owner,
+          solved: module.puzzle.state.solved,
+        })),
       },
     ],
   };

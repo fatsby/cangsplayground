@@ -45,6 +45,7 @@ export function PlayerSessionScreen({
   const [, updateTransition] = useState(0);
   const finishTransition = useCallback(() => {
     seenTransition.current = lastActive.current?.bombId ?? null;
+    lastActive.current = null;
     updateTransition((value) => value + 1);
   }, []);
   const [preferences, setPreferences] = useState(() => {
@@ -56,17 +57,28 @@ export function PlayerSessionScreen({
   });
   const audio = useRef<GameAudio | null>(null);
   const previousClock = useRef<{ bomb: string; seconds: number } | null>(null);
-  const previousProgress = useRef<{ bomb: string; strikes: number; solved: number; phase: string } | null>(null);
+  const previousProgress = useRef<{
+    bomb: string;
+    strikes: number;
+    solved: number;
+    phase: string;
+  } | null>(null);
   useEffect(() => {
     const instance = new GameAudio();
     audio.current = instance;
-    return () => { instance.close(); audio.current = null; };
+    return () => {
+      instance.close();
+      audio.current = null;
+    };
   }, []);
   useEffect(() => {
     const unlock = () => audio.current?.unlock(preferences);
     document.addEventListener("pointerdown", unlock, true);
     document.addEventListener("keydown", unlock, true);
-    return () => { document.removeEventListener("pointerdown", unlock, true); document.removeEventListener("keydown", unlock, true); };
+    return () => {
+      document.removeEventListener("pointerdown", unlock, true);
+      document.removeEventListener("keydown", unlock, true);
+    };
   }, [preferences]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(serverNow()), 250);
@@ -75,7 +87,10 @@ export function PlayerSessionScreen({
   const view = session.shared as ReturnType<typeof projectSession> | null;
   const team = view?.teams.find((item) => "roster" in item && item.roster?.includes(me.playerId));
   useEffect(() => {
-    if (!team || team.phase !== "active" || team.deadline === null) { previousClock.current = null; return; }
+    if (!team || team.phase !== "active" || team.deadline === null) {
+      previousClock.current = null;
+      return;
+    }
     const bomb = `${team.id}:${team.attempt}`;
     const seconds = Math.max(0, Math.ceil((team.deadline - now) / 1000));
     const previous = previousClock.current;
@@ -84,19 +99,34 @@ export function PlayerSessionScreen({
     previousClock.current = { bomb, seconds };
   }, [team, now, preferences]);
   useEffect(() => {
-    if (!team || (team.phase !== "active" && team.phase !== "result" && team.phase !== "finished")) {
+    if (
+      !team ||
+      (team.phase !== "active" && team.phase !== "result" && team.phase !== "finished")
+    ) {
       previousProgress.current = null;
       return;
     }
     const bomb = `${team.id}:${team.attempt}`;
     const previous = previousProgress.current;
     const vibrate = (pattern: number | number[]) => {
-      if (preferences.haptics) { try { navigator.vibrate?.(pattern); } catch { /* Optional device feature. */ } }
+      if (preferences.haptics) {
+        try {
+          navigator.vibrate?.(pattern);
+        } catch {
+          /* Optional device feature. */
+        }
+      }
     };
     if (previous?.bomb === bomb && previous.phase === "active") {
       if (team.phase !== "active" && team.outcome !== "incomplete" && team.outcome) {
         audio.current?.play(team.outcome === "defused" ? "defused" : "exploded", preferences);
-        if (team.outcome === "exploded" && !preferences.sfx && "result" in team && team.result?.reason === "time") audio.current?.play("exploded", preferences, true);
+        if (
+          team.outcome === "exploded" &&
+          !preferences.sfx &&
+          "result" in team &&
+          team.result?.reason === "time"
+        )
+          audio.current?.play("exploded", preferences, true);
         vibrate(team.outcome === "defused" ? 80 : [200, 100, 300]);
       } else if (team.strikes > previous.strikes) {
         audio.current?.play("wrong", preferences);
@@ -106,10 +136,16 @@ export function PlayerSessionScreen({
         vibrate(80);
       }
     }
-    previousProgress.current = { bomb, strikes: team.strikes, solved: team.solved, phase: team.phase };
+    previousProgress.current = {
+      bomb,
+      strikes: team.strikes,
+      solved: team.solved,
+      phase: team.phase,
+    };
   }, [team, preferences]);
   if (!view) return null;
-  if (!team || (team.phase !== "active" && team.phase !== "result" && team.phase !== "finished")) lastActive.current = null;
+  if (!team || (team.phase !== "active" && team.phase !== "result" && team.phase !== "finished"))
+    lastActive.current = null;
   const player = (id: string) => lobby.players.find((item) => item.id === id);
   const group = team && lobby.groups.find((item) => item.id === team.id);
   const seconds = team?.deadline == null ? 0 : Math.max(0, Math.ceil((team.deadline - now) / 1000));
@@ -349,8 +385,24 @@ export function PlayerSessionScreen({
           seconds={seconds}
         />
       );
-  } else if (team.phase === "finished" && "history" in team && team.history && "contributions" in team && team.contributions) {
-    content = <TeamSummary name={group?.name ?? team.id} rank={team.rank} final={view.ended} points={team.points} history={team.history} contributions={team.contributions} players={lobby.players} />;
+  } else if (
+    team.phase === "finished" &&
+    "history" in team &&
+    team.history &&
+    "contributions" in team &&
+    team.contributions
+  ) {
+    content = (
+      <TeamSummary
+        name={group?.name ?? team.id}
+        rank={team.rank}
+        final={view.ended}
+        points={team.points}
+        history={team.history}
+        contributions={team.contributions}
+        players={lobby.players}
+      />
+    );
   } else if (
     team.phase === "result" &&
     "result" in team &&
@@ -358,7 +410,10 @@ export function PlayerSessionScreen({
     "resultModules" in team &&
     team.resultModules
   ) {
-    const defuser = team.phase === "result" && team.defuser && team.defuser !== me.playerId ? player(team.defuser) : undefined;
+    const defuser =
+      team.phase === "result" && team.defuser && team.defuser !== me.playerId
+        ? player(team.defuser)
+        : undefined;
     const next = async () => {
       if (!act || pending) return;
       setPending(true);

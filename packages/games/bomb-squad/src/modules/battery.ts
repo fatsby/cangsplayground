@@ -31,10 +31,14 @@ export function generateBattery(difficulty: Difficulty, rng: Rng): BatteryState 
     }));
   const priority = shuffled(colors, rng);
   const roll = rng();
-  const variant = roll < .5 ? "priority" : roll < .75 ? "reverse" : "lights";
+  const variant = roll < 0.5 ? "priority" : roll < 0.75 ? "reverse" : "lights";
   const ordered = [...units].sort((a, b) => {
     const difference = priority.indexOf(a.color) - priority.indexOf(b.color);
-    return variant === "reverse" ? -difference : variant === "lights" ? b.lights - a.lights || difference : difference;
+    return variant === "reverse"
+      ? -difference
+      : variant === "lights"
+        ? b.lights - a.lights || difference
+        : difference;
   });
   return {
     units,

@@ -224,7 +224,9 @@ export function ActiveDefuser({
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Pour[]>>({});
-  const [feedback, setFeedback] = useState<{ id: string; kind: DefuserModule["kind"] } | null>(null);
+  const [feedback, setFeedback] = useState<{ id: string; kind: DefuserModule["kind"] } | null>(
+    null,
+  );
   const previousStrikes = useRef(strikes);
   const lastAction = useRef<{ id: string; kind: DefuserModule["kind"] } | null>(null);
   useEffect(() => {
@@ -239,7 +241,10 @@ export function ActiveDefuser({
   const module = modules.find((item) => item.id === selected);
   const draftKey = module ? `${module.id}:${module.revision}` : "";
   const action = (input: unknown) => {
-    if (module && !pending) { lastAction.current = { id: module.id, kind: module.kind }; onAction(module, input); }
+    if (module && !pending) {
+      lastAction.current = { id: module.id, kind: module.kind };
+      onAction(module, input);
+    }
   };
   let workspace = null;
   if (module?.kind === "wire")
@@ -313,17 +318,101 @@ export function ActiveDefuser({
               <h2>
                 <b>{labels[module.kind][0].toUpperCase()}</b>
               </h2>
-              {module.progress.total !== undefined ? <span className="steps" role="img" aria-label={`Step ${Math.min((module.progress.completed ?? 0) + 1, module.progress.total)} of ${module.progress.total}`}>{Array.from({ length: module.progress.total }, (_, index) => <i key={index} className={index < (module.progress.completed ?? 0) ? "d" : index === (module.progress.completed ?? 0) && !module.progress.solved ? "c" : ""} />)}</span> : module.kind === "maze" ? <span className="lockbadge" style={{ color: "var(--tx2)" }}>{module.progress.moves ?? 0} VALID MOVES</span> : null}
+              {module.progress.total !== undefined ? (
+                <span
+                  className="steps"
+                  role="img"
+                  aria-label={`Step ${Math.min((module.progress.completed ?? 0) + 1, module.progress.total)} of ${module.progress.total}`}
+                >
+                  {Array.from({ length: module.progress.total }, (_, index) => (
+                    <i
+                      key={index}
+                      className={
+                        index < (module.progress.completed ?? 0)
+                          ? "d"
+                          : index === (module.progress.completed ?? 0) && !module.progress.solved
+                            ? "c"
+                            : ""
+                      }
+                    />
+                  ))}
+                </span>
+              ) : module.kind === "maze" ? (
+                <span className="lockbadge" style={{ color: "var(--tx2)" }}>
+                  {module.progress.moves ?? 0} VALID MOVES
+                </span>
+              ) : null}
             </div>
-            <details className="help"><summary aria-label={`How ${labels[module.kind][0]} works`}><HudIcon name="help" /></summary><div className="pop">{({
-              wire: <><p>Tap a strip to select it — free to change. Only <b>Cut</b> commits.</p><p>A wrong cut costs one strike; correct cuts stay cut.</p></>,
-              keypad: <><p>Press keys directly — each press is checked at once.</p><p>Keys may swap places after a correct press; done keys stay marked.</p></>,
-              battery: <><p>Tap, press Space, or drag a toggle — all send the same single action. Let go before halfway to cancel.</p><p>A wrong toggle snaps back. A unit can be toggled more than once.</p></>,
-              maze: <><p>One tap = one move. Hidden walls block some moves (your Expert has the wall map).</p><p>Bumping a wall costs a strike; your position and trail stay.</p><p>Arrow keys work when the maze is focused.</p></>,
-              mixer: <><p><b>Tap a vial</b>, set the dose with − / +, then <b>Pour</b>. Each pour adds a layer: order = bottom to top.</p><p>Tap a layer (or its row) to move, resize or remove it. Drag the ⋮⋮ grip to reorder.</p><p>Only <b>Seal &amp; submit</b> can cost a strike; a wrong mix keeps your draft.</p></>,
-            })[module.kind]}</div></details>
+            <details className="help">
+              <summary aria-label={`How ${labels[module.kind][0]} works`}>
+                <HudIcon name="help" />
+              </summary>
+              <div className="pop">
+                {
+                  {
+                    wire: (
+                      <>
+                        <p>
+                          Tap a strip to select it — free to change. Only <b>Cut</b> commits.
+                        </p>
+                        <p>A wrong cut costs one strike; correct cuts stay cut.</p>
+                      </>
+                    ),
+                    keypad: (
+                      <>
+                        <p>Press keys directly — each press is checked at once.</p>
+                        <p>Keys may swap places after a correct press; done keys stay marked.</p>
+                      </>
+                    ),
+                    battery: (
+                      <>
+                        <p>
+                          Tap, press Space, or drag a toggle — all send the same single action. Let
+                          go before halfway to cancel.
+                        </p>
+                        <p>A wrong toggle snaps back. A unit can be toggled more than once.</p>
+                      </>
+                    ),
+                    maze: (
+                      <>
+                        <p>
+                          One tap = one move. Hidden walls block some moves (your Expert has the
+                          wall map).
+                        </p>
+                        <p>Bumping a wall costs a strike; your position and trail stay.</p>
+                        <p>Arrow keys work when the maze is focused.</p>
+                      </>
+                    ),
+                    mixer: (
+                      <>
+                        <p>
+                          <b>Tap a vial</b>, set the dose with − / +, then <b>Pour</b>. Each pour
+                          adds a layer: order = bottom to top.
+                        </p>
+                        <p>
+                          Tap a layer (or its row) to move, resize or remove it. Drag the ⋮⋮ grip to
+                          reorder.
+                        </p>
+                        <p>
+                          Only <b>Seal &amp; submit</b> can cost a strike; a wrong mix keeps your
+                          draft.
+                        </p>
+                      </>
+                    ),
+                  }[module.kind]
+                }
+              </div>
+            </details>
           </div>
-          {feedback?.id === module.id && <div className="flag bad" role="status">{feedback.kind === "maze" ? "Blocked — position kept" : feedback.kind === "mixer" ? "Incorrect Mixture — Retry" : "Incorrect — try again"}</div>}
+          {feedback?.id === module.id && (
+            <div className="flag bad" role="status">
+              {feedback.kind === "maze"
+                ? "Blocked — position kept"
+                : feedback.kind === "mixer"
+                  ? "Incorrect Mixture — Retry"
+                  : "Incorrect — try again"}
+            </div>
+          )}
           {workspace}
         </div>
       ) : (

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { HudIcon } from "./icons";
+import { Symbol } from "./modules/keypad";
+import type { SymbolId } from "../modules/keypad";
 import "./base.css";
 import "./manual.css";
 
@@ -99,7 +101,15 @@ export function ManualReader({
                 stroke="#1E293B"
                 strokeWidth="3"
               />
-              {Array.from({ length: manual.width * manual.height }, (_, index) => <circle key={index} cx={46 + (index % manual.width) * 44} cy={40 + Math.floor(index / manual.width) * 44} r="2" fill="#94A3B8" />)}
+              {Array.from({ length: manual.width * manual.height }, (_, index) => (
+                <circle
+                  key={index}
+                  cx={46 + (index % manual.width) * 44}
+                  cy={40 + Math.floor(index / manual.width) * 44}
+                  r="2"
+                  fill="#94A3B8"
+                />
+              ))}
               {Array.from({ length: manual.width }, (_, x) => (
                 <text key={`x${x}`} x={46 + x * 44} y="12" textAnchor="middle" fontSize="10">
                   {String.fromCharCode(65 + x)}
@@ -159,16 +169,31 @@ export function ManualReader({
             </div>
             <div className="sheet">
               <h3>PRIORITY TABLE</h3>
-              <table className="rtable">
-                <tbody>
-                  {manual.priority.map((item, i) => (
-                    <tr key={item}>
-                      <th>{i + 1}</th>
-                      <td>{item.toUpperCase()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {kind === "keypad" ? (
+                <div className="symcols">
+                  <div
+                    className="symcol"
+                    role="img"
+                    aria-label={`Priority from top to bottom: ${manual.priority.join(", ")}`}
+                  >
+                    <b>PRIORITY</b>
+                    {manual.priority.map((item) => (
+                      <Symbol key={item} id={item as SymbolId} />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <table className="rtable">
+                  <tbody>
+                    {manual.priority.map((item, i) => (
+                      <tr key={item}>
+                        <th>{i + 1}</th>
+                        <td>{item.toUpperCase()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
               {manual.units !== undefined && (
                 <p className="hint">{manual.units} fictional units per entry.</p>
               )}

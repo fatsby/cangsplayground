@@ -35,8 +35,16 @@ it("renders server-projected team status and the saved lobby avatar", () => {
 
 it("shows final aggregates from the authoritative session", () => {
   const config = validateConfig({ sessionMode: "count", bombCount: 1 }).data!;
-  const state = settleSession(startSession(config, [{ id: "g", roster: ["a", "b", "c"] }], 0), 375000, () => 0);
-  const props = { session: { shared: projectSession(state, { kind: "projector" }) }, lobby: { groups: [{ id: "g", name: "Team Alpha" }], players: [] }, serverNow: () => 375000 } as unknown as SessionViewProps;
+  const state = settleSession(
+    startSession(config, [{ id: "g", roster: ["a", "b", "c"] }], 0),
+    375000,
+    () => 0,
+  );
+  const props = {
+    session: { shared: projectSession(state, { kind: "projector" }) },
+    lobby: { groups: [{ id: "g", name: "Team Alpha" }], players: [] },
+    serverNow: () => 375000,
+  } as unknown as SessionViewProps;
   const html = renderToStaticMarkup(<ProjectorScreen {...props} />);
   expect(html).toContain("FINAL RESULTS");
   expect(html).toContain("0 BOMBS DEFUSED · 0 MODULES SOLVED · 3 PLAYERS");
@@ -44,17 +52,28 @@ it("shows final aggregates from the authoritative session", () => {
 
 it("announces a live result once after an observed server transition", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  const el = document.createElement("div"); document.body.append(el);
+  const el = document.createElement("div");
+  document.body.append(el);
   const root = createRoot(el);
   const config = validateConfig({}).data!;
-  const active = settleSession(startSession(config, [{ id: "g", roster: ["a", "b", "c"] }], 0), 15000, () => 0);
+  const active = settleSession(
+    startSession(config, [{ id: "g", roster: ["a", "b", "c"] }], 0),
+    15000,
+    () => 0,
+  );
   const result = settleSession(active, 375000, () => 0);
   const lobby = { groups: [{ id: "g", name: "Alpha" }], players: [] };
-  const props = (state: typeof active) => ({ session: { shared: projectSession(state, { kind: "projector" }) }, lobby, serverNow: () => 375000 }) as unknown as SessionViewProps;
+  const props = (state: typeof active) =>
+    ({
+      session: { shared: projectSession(state, { kind: "projector" }) },
+      lobby,
+      serverNow: () => 375000,
+    }) as unknown as SessionViewProps;
   await act(async () => root.render(<ProjectorScreen {...props(active)} />));
   expect(el.textContent).not.toContain("BOMB #01 EXPLODED");
   await act(async () => root.render(<ProjectorScreen {...props(result)} />));
   expect(el.querySelector('[role="status"]')?.textContent).toContain("ALPHA · BOMB #01 EXPLODED");
-  await act(async () => root.unmount()); el.remove();
+  await act(async () => root.unmount());
+  el.remove();
   Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
 });

@@ -13,22 +13,35 @@ export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps)
   }, [serverNow]);
   const view = session.shared as ReturnType<typeof projectSession> | null;
   useEffect(() => {
-    if (!view) { previous.current = null; return; }
-    const next = new Map(view.teams.map(team => [team.id, { phase: team.phase, attempt: team.attempt }]));
+    if (!view) {
+      previous.current = null;
+      return;
+    }
+    const next = new Map(
+      view.teams.map((team) => [team.id, { phase: team.phase, attempt: team.attempt }]),
+    );
     if (previous.current && !view.ended) {
-      const arrivals = view.teams.flatMap(team => {
+      const arrivals = view.teams.flatMap((team) => {
         const before = previous.current!.get(team.id);
-        if (!before || before.phase !== "active" || before.attempt !== team.attempt || !team.outcome) return [];
-        const name = lobby.groups.find(group => group.id === team.id)?.name ?? team.id;
-        return [`${name.toUpperCase()} · BOMB #${String(team.attempt).padStart(2, "0")} ${team.outcome.toUpperCase()}${team.outcome === "defused" ? ` · +${team.lastScore ?? 0} PTS` : ""}`];
+        if (
+          !before ||
+          before.phase !== "active" ||
+          before.attempt !== team.attempt ||
+          !team.outcome
+        )
+          return [];
+        const name = lobby.groups.find((group) => group.id === team.id)?.name ?? team.id;
+        return [
+          `${name.toUpperCase()} · BOMB #${String(team.attempt).padStart(2, "0")} ${team.outcome.toUpperCase()}${team.outcome === "defused" ? ` · +${team.lastScore ?? 0} PTS` : ""}`,
+        ];
       });
-      if (arrivals.length) setEvents(queue => [...queue, ...arrivals].slice(0, 3));
+      if (arrivals.length) setEvents((queue) => [...queue, ...arrivals].slice(0, 3));
     }
     previous.current = next;
   }, [view, lobby.groups]);
   useEffect(() => {
     if (!events.length) return;
-    const timer = window.setTimeout(() => setEvents(queue => queue.slice(1)), 3000);
+    const timer = window.setTimeout(() => setEvents((queue) => queue.slice(1)), 3000);
     return () => window.clearTimeout(timer);
   }, [events]);
   if (!view) return null;

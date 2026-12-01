@@ -9,12 +9,23 @@ import {
 describe("keypad", () => {
   it("uses the declared priority direction on each step without revealing it to the Defuser", () => {
     const initial = generateKeypad("easy", () => 0);
-    for (const [variant, expected] of [["first", "star"], ["last", "cross"], ["alternate", "star"]] as const) {
+    for (const [variant, expected] of [
+      ["first", "star"],
+      ["last", "cross"],
+      ["alternate", "star"],
+    ] as const) {
       const layout = ["star", "moon", "tri", "cross"] as typeof initial.layout;
-      const state = { ...initial, variant, layout, layouts: Array.from({ length: 4 }, () => layout), priority: ["star", "moon", "tri", "cross", "spade", "diamond"] as typeof initial.priority };
+      const state = {
+        ...initial,
+        variant,
+        layout,
+        layouts: Array.from({ length: 4 }, () => layout),
+        priority: ["star", "moon", "tri", "cross", "spade", "diamond"] as typeof initial.priority,
+      };
       expect(pressKey(state, expected).status).toBe("correct");
       expect(projectKeypadDefuser(state)).not.toHaveProperty("variant");
-      if (variant === "alternate") expect(pressKey(pressKey(state, expected).state, "cross").status).toBe("correct");
+      if (variant === "alternate")
+        expect(pressKey(pressKey(state, expected).state, "cross").status).toBe("correct");
     }
   });
   it("uses unique symbols and follows the manual across deterministic shuffles", () => {

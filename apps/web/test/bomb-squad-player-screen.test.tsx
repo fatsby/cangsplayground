@@ -15,9 +15,21 @@ it("shows the final team summary from server history without a next-bomb action"
   document.body.append(el);
   const root = createRoot(el);
   const config = validateConfig({ sessionMode: "count", bombCount: 1 }).data!;
-  const state = settleSession(startSession(config, [{ id: "g", roster: ["a", "b", "c"] }], 0), 375000, () => 0);
-  const lobby = { players: ["a", "b", "c"].map(id => ({ id, name: id })), groups: [{ id: "g", name: "Alpha" }] } as unknown as LobbyView;
-  const props = { session: { shared: projectSession(state, { kind: "player", playerId: "a" }) }, lobby, me: { playerId: "a", name: "a", groupId: "g" }, serverNow: () => 375000 } as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
+  const state = settleSession(
+    startSession(config, [{ id: "g", roster: ["a", "b", "c"] }], 0),
+    375000,
+    () => 0,
+  );
+  const lobby = {
+    players: ["a", "b", "c"].map((id) => ({ id, name: id })),
+    groups: [{ id: "g", name: "Alpha" }],
+  } as unknown as LobbyView;
+  const props = {
+    session: { shared: projectSession(state, { kind: "player", playerId: "a" }) },
+    lobby,
+    me: { playerId: "a", name: "a", groupId: "g" },
+    serverNow: () => 375000,
+  } as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
   await act(async () => root.render(<PlayerSessionScreen {...props} />));
   expect(el.textContent).toContain("SESSION FINISHED");
   expect(el.textContent).toContain("ALPHA");
