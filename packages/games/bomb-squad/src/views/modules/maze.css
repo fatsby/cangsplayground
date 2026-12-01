@@ -1,0 +1,75 @@
+.maze-wrap {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.maze-meta {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font: 700 12px var(--mono);
+  color: var(--tx2);
+  letter-spacing: 0.06em;
+}
+.maze-meta b {
+  color: var(--tx);
+}
+.maze svg {
+  width: min(300px, 100%);
+  height: auto;
+  display: block;
+}
+.maze-wrap .bs-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+.maze-wrap .dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 60px);
+  grid-template-rows: repeat(3, 60px);
+  gap: 6px;
+}
+.maze-wrap .dpad button {
+  border-radius: 14px;
+  border: 1px solid #4b5563;
+  background: linear-gradient(#3a404b, #2a2f38);
+  box-shadow: 0 4px 0 #15181d;
+  display: grid;
+  place-items: center;
+  color: var(--tx);
+}
+.maze-wrap .dpad button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #15181d;
+}
+.maze-wrap .dpad button:disabled {
+  opacity: 0.45;
+}
+.maze-wrap .dpad .u {
+  grid-column: 2;
+  grid-row: 1;
+}
+.maze-wrap .dpad .l {
+  grid-column: 1;
+  grid-row: 2;
+}
+.maze-wrap .dpad .r {
+  grid-column: 3;
+  grid-row: 2;
+}
+.maze-wrap .dpad .d {
+  grid-column: 2;
+  grid-row: 3;
+}
+.maze-wrap .dpad .hub {
+  grid-column: 2;
+  grid-row: 2;
+  border-radius: 50%;
+  background: #0e1014;
+  border: 1px solid #2a2e36;
+  display: grid;
+  place-items: center;
+  font: 800 11px var(--mono);
+  color: var(--tx2);
+}

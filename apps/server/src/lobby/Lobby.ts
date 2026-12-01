@@ -183,7 +183,11 @@ export class Lobby {
     const existing = [...this.players.values()].find(
       (p) => p.name.toLowerCase() === name.toLowerCase(),
     );
-    if (existing && existing.sockets.size === 0) {
+    if (
+      existing &&
+      existing.sockets.size === 0 &&
+      !(this.game?.stage === "ACTIVE" && this.game.module.requireTokenReclaim)
+    ) {
       existing.lastSeenAt = this.now();
       return existing;
     }
@@ -225,6 +229,18 @@ export class Lobby {
    */
   private admitLateJoiner(player: Player): void {
     const game = this.game;
+    if (
+      game?.stage === "ACTIVE" &&
+      !game.module.wholeLobby &&
+      game.module.onSharedUngroupedPlayerJoined
+    ) {
+      this.settleSharedDeadlines();
+      game.shared = game.module.onSharedUngroupedPlayerJoined({
+        ...this.sharedArgs(game),
+        playerId: player.id,
+      });
+      return;
+    }
     const summary = this.groups[0];
     const runtime = game?.groups[0];
     if (!game || game.stage !== "ACTIVE" || !game.module.wholeLobby || !summary || !runtime) return;
@@ -742,9 +758,20 @@ export class Lobby {
     const game = this.game;
     const player = this.players.get(playerId);
     const group = game?.groups.find((g) => g.groupId === player?.groupId);
-    if (!game || !player || !group || game.stage !== "ACTIVE")
+    if (
+      !game ||
+      !player ||
+      game.stage !== "ACTIVE" ||
+      (!group &&
+        !(
+          game.module.allowUngroupedSharedActions &&
+          game.module.onSharedAction &&
+          action.type !== "turn:done"
+        ))
+    )
       fail("INVALID_STATE", "Wait for your group to start.");
     if (action.type === "turn:done") {
+      if (!group) fail("INVALID_STATE", "Wait for your group to start.");
       if (group.phase !== "RUNNING" || group.turnOrder[group.turnIndex] !== playerId)
         fail("UNAUTHORIZED", "Wait for your turn.");
       this.advance(group, "done");
@@ -763,6 +790,7 @@ export class Lobby {
       if (shared === null) fail("INVALID_STATE", "This action is not ready.");
       game.shared = shared;
     } else {
+      if (!group) fail("INVALID_STATE", "Wait for your group to start.");
       const result = game.module.onAction?.({
         config: game.config,
         state: group,

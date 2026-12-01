@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import {
+  generateMixer,
+  submitMixer,
+  projectMixerDefuser,
+  projectMixerExpert,
+} from "../src/modules/mixer";
+
+describe("mixer", () => {
+  it("validates an ordered draft based on the manual without revealing the solution", () => {
+    for (const [difficulty, count, entries] of [
+      ["easy", 3, 2],
+      ["medium", 4, 3],
+      ["hard", 5, 4],
+    ] as const) {
+      const state = generateMixer(difficulty, () => 0.4);
+      const manual = projectMixerExpert(state);
+      expect(state.vials).toHaveLength(count);
+      const ordered = [...state.vials].sort(
+        (a, b) => manual.priority.indexOf(a.color) - manual.priority.indexOf(b.color),
+      );
+      const draft = ordered
+        .slice(0, entries)
+        .map((vial) => ({ vialId: vial.id, units: manual.units }));
+      expect(submitMixer(state, draft).status).toBe("solved");
+      expect(JSON.stringify(projectMixerDefuser(state))).not.toContain("priority");
+      expect(submitMixer(state, [...draft].reverse())).toEqual({ status: "wrong", state });
+    }
+  });
+  it("rejects invalid drafts without a strike", () => {
+    const state = generateMixer("easy", () => 0);
+    expect(submitMixer(state, [{ vialId: "?", units: 1 }])).toEqual({ status: "rejected", state });
+    expect(submitMixer(state, [{ vialId: state.vials[0]!.id, units: -1 }])).toEqual({
+      status: "rejected",
+      state,
+    });
+  });
+});

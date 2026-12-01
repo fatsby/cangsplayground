@@ -106,6 +106,10 @@ export interface GameModule<Config = any, Data = any, Shared = any> {
    * group and announced through {@link GameModule.onSharedPlayerJoined}. Omitted means false.
    */
   wholeLobby?: boolean;
+  /** Opt in to shared actions from players without a lobby group. */
+  allowUngroupedSharedActions?: boolean;
+  /** Require the authenticated reconnect path instead of reclaiming an offline name. */
+  requireTokenReclaim?: boolean;
   /** Shown on the game card, e.g. "3–6 per group". */
   recommended: string;
   /** Controls with no effect for this game; omitted means all are supported. */
@@ -156,6 +160,7 @@ export interface GameModule<Config = any, Data = any, Shared = any> {
    * Reclaiming an offline player by name is not a join and does not call this.
    */
   onSharedPlayerJoined?(args: SharedArgs<Config, Shared> & { playerId: PlayerId }): Shared;
+  onSharedUngroupedPlayerJoined?(args: SharedArgs<Config, Shared> & { playerId: PlayerId }): Shared;
   /**
    * Optional: deadlines the server must wake the module for, so timed shared state
    * advances with no client online. Recomputed after every change.
