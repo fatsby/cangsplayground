@@ -58,10 +58,13 @@ it("simulates each generated rule over many seeds and all difficulties", () => {
         wire = cutWire(wire, strip.id).state;
       expect(wire.solved).toBe(true);
       let keypad = generateKeypad(difficulty, rng(seed));
-      for (const key of [...keypad.layout].sort(
-        (a, b) => keypad.priority.indexOf(a) - keypad.priority.indexOf(b),
-      ))
-        keypad = pressKey(keypad, key).state;
+      while (!keypad.solved) {
+        const reverse = keypad.variant === "last" || (keypad.variant === "alternate" && keypad.completed.length % 2 === 1);
+        const key = keypad.layout.filter(item => !keypad.completed.includes(item)).sort((a, b) => (keypad.priority.indexOf(a) - keypad.priority.indexOf(b)) * (reverse ? -1 : 1))[0]!;
+        const step = pressKey(keypad, key);
+        expect(["correct", "solved"]).toContain(step.status);
+        keypad = step.state;
+      }
       expect(keypad.solved).toBe(true);
       let battery = generateBattery(difficulty, rng(seed));
       for (const id of battery.steps) battery = toggleBattery(battery, id).state;
