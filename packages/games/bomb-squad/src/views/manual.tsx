@@ -95,10 +95,11 @@ export function ManualReader({
                 y="18"
                 width={manual.width * 44}
                 height={manual.height * 44}
-                fill="#F8FAFC"
-                stroke="#334155"
-                strokeWidth="2"
+                fill="#FBFAF7"
+                stroke="#1E293B"
+                strokeWidth="3"
               />
+              {Array.from({ length: manual.width * manual.height }, (_, index) => <circle key={index} cx={46 + (index % manual.width) * 44} cy={40 + Math.floor(index / manual.width) * 44} r="2" fill="#94A3B8" />)}
               {Array.from({ length: manual.width }, (_, x) => (
                 <text key={`x${x}`} x={46 + x * 44} y="12" textAnchor="middle" fontSize="10">
                   {String.fromCharCode(65 + x)}
@@ -123,8 +124,9 @@ export function ManualReader({
                     x2={24 + Math.max(ax, bx) * 44}
                     y1={18 + ay * 44}
                     y2={18 + (ay + 1) * 44}
-                    stroke="#334155"
-                    strokeWidth="4"
+                    stroke="#1E293B"
+                    strokeWidth="5"
+                    strokeLinecap="round"
                   />
                 ) : (
                   <line
@@ -133,8 +135,9 @@ export function ManualReader({
                     x2={24 + (ax + 1) * 44}
                     y1={18 + Math.max(ay, by) * 44}
                     y2={18 + Math.max(ay, by) * 44}
-                    stroke="#334155"
-                    strokeWidth="4"
+                    stroke="#1E293B"
+                    strokeWidth="5"
+                    strokeLinecap="round"
                   />
                 );
               })}

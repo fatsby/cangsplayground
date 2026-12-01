@@ -41,6 +41,7 @@ export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps)
       teams={teams}
       elapsed={Math.max(0, Math.floor((now - view.startedAt) / 1000))}
       final={view.ended}
+      aggregate={view.aggregate}
     />
   );
 }

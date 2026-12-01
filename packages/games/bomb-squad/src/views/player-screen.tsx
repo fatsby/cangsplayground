@@ -56,6 +56,7 @@ export function PlayerSessionScreen({
   });
   const audio = useRef<GameAudio | null>(null);
   const previousClock = useRef<{ bomb: string; seconds: number } | null>(null);
+  const previousProgress = useRef<{ bomb: string; strikes: number; solved: number; phase: string } | null>(null);
   useEffect(() => {
     const instance = new GameAudio();
     audio.current = instance;
@@ -82,6 +83,31 @@ export function PlayerSessionScreen({
     if (cue === "warning" || cue === "countdown") audio.current?.play(cue, preferences, true);
     previousClock.current = { bomb, seconds };
   }, [team, now, preferences]);
+  useEffect(() => {
+    if (!team || (team.phase !== "active" && team.phase !== "result" && team.phase !== "finished")) {
+      previousProgress.current = null;
+      return;
+    }
+    const bomb = `${team.id}:${team.attempt}`;
+    const previous = previousProgress.current;
+    const vibrate = (pattern: number | number[]) => {
+      if (preferences.haptics) { try { navigator.vibrate?.(pattern); } catch { /* Optional device feature. */ } }
+    };
+    if (previous?.bomb === bomb && previous.phase === "active") {
+      if (team.phase !== "active" && team.outcome !== "incomplete" && team.outcome) {
+        audio.current?.play(team.outcome === "defused" ? "defused" : "exploded", preferences);
+        if (team.outcome === "exploded" && !preferences.sfx && "result" in team && team.result?.reason === "time") audio.current?.play("exploded", preferences, true);
+        vibrate(team.outcome === "defused" ? 80 : [200, 100, 300]);
+      } else if (team.strikes > previous.strikes) {
+        audio.current?.play("wrong", preferences);
+        vibrate([40, 60, 40]);
+      } else if (team.solved > previous.solved) {
+        audio.current?.play("solved", preferences);
+        vibrate(80);
+      }
+    }
+    previousProgress.current = { bomb, strikes: team.strikes, solved: team.solved, phase: team.phase };
+  }, [team, preferences]);
   if (!view) return null;
   if (!team || (team.phase !== "active" && team.phase !== "result" && team.phase !== "finished")) lastActive.current = null;
   const player = (id: string) => lobby.players.find((item) => item.id === id);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { projectWireDefuser } from "../modules/wire";
 import type { projectKeypadDefuser } from "../modules/keypad";
 import type { projectBatteryDefuser } from "../modules/battery";
@@ -224,10 +224,22 @@ export function ActiveDefuser({
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Pour[]>>({});
+  const [feedback, setFeedback] = useState<{ id: string; kind: DefuserModule["kind"] } | null>(null);
+  const previousStrikes = useRef(strikes);
+  const lastAction = useRef<{ id: string; kind: DefuserModule["kind"] } | null>(null);
+  useEffect(() => {
+    if (strikes > previousStrikes.current && lastAction.current) setFeedback(lastAction.current);
+    previousStrikes.current = strikes;
+  }, [strikes]);
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = window.setTimeout(() => setFeedback(null), 1400);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
   const module = modules.find((item) => item.id === selected);
   const draftKey = module ? `${module.id}:${module.revision}` : "";
   const action = (input: unknown) => {
-    if (module && !pending) onAction(module, input);
+    if (module && !pending) { lastAction.current = { id: module.id, kind: module.kind }; onAction(module, input); }
   };
   let workspace = null;
   if (module?.kind === "wire")
@@ -302,6 +314,7 @@ export function ActiveDefuser({
               </h2>
             </div>
           </div>
+          {feedback?.id === module.id && <div className="flag bad" role="status">{feedback.kind === "maze" ? "Blocked — position kept" : feedback.kind === "mixer" ? "Incorrect Mixture — Retry" : "Incorrect — try again"}</div>}
           {workspace}
         </div>
       ) : (

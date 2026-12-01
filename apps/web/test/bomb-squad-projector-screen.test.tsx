@@ -30,3 +30,12 @@ it("renders server-projected team status and the saved lobby avatar", () => {
   expect(html).toContain("06:00");
   expect(html).not.toContain("manual");
 });
+
+it("shows final aggregates from the authoritative session", () => {
+  const config = validateConfig({ sessionMode: "count", bombCount: 1 }).data!;
+  const state = settleSession(startSession(config, [{ id: "g", roster: ["a", "b", "c"] }], 0), 375000, () => 0);
+  const props = { session: { shared: projectSession(state, { kind: "projector" }) }, lobby: { groups: [{ id: "g", name: "Team Alpha" }], players: [] }, serverNow: () => 375000 } as unknown as SessionViewProps;
+  const html = renderToStaticMarkup(<ProjectorScreen {...props} />);
+  expect(html).toContain("FINAL RESULTS");
+  expect(html).toContain("0 BOMBS DEFUSED · 0 MODULES SOLVED · 3 PLAYERS");
+});

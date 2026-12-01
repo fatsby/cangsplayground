@@ -154,6 +154,11 @@ export function projectSession(session: Session, viewer: Viewer) {
     startedAt: session.startedAt,
     endsAt: session.endsAt,
     teams,
+    aggregate: {
+      defused: session.teams.reduce((sum, team) => sum + team.history.filter(result => result.outcome === "defused").length, 0),
+      modules: session.teams.reduce((sum, team) => sum + team.history.reduce((total, result) => total + result.assignments.filter(assignment => assignment.solved).length, 0), 0),
+      players: new Set(session.teams.flatMap(team => team.roster)).size,
+    },
     ...(viewer.kind === "host" && inspectedTeam && inspectedModule
       ? {
           inspection: {
