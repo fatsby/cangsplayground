@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BombHud } from "./hud";
 import { HudIcon } from "./icons";
 import { ManualReader, type Kind, type Manual, type Progress } from "./manual";
@@ -54,6 +54,21 @@ export function ActiveExpert({
     manuals.length === 1 ? manuals[0]!.id : null,
   );
   const active = manuals.find((manual) => manual.id === selected);
+  const revisions = useRef(new Map(manuals.map((manual) => [manual.id, manual.revision])));
+  const [reset, setReset] = useState<Pick<ExpertManual, "id" | "number" | "kind"> | null>(null);
+  useEffect(() => {
+    const changed = manuals.find(
+      (manual) =>
+        revisions.current.has(manual.id) && revisions.current.get(manual.id) !== manual.revision,
+    );
+    revisions.current = new Map(manuals.map((manual) => [manual.id, manual.revision]));
+    if (changed) setReset({ id: changed.id, number: changed.number, kind: changed.kind });
+  }, [manuals]);
+  useEffect(() => {
+    if (!reset) return;
+    const timer = window.setTimeout(() => setReset(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [reset]);
   return (
     <div className="bs-game">
       <BombHud
@@ -73,6 +88,12 @@ export function ActiveExpert({
         onBack={active && manuals.length > 1 ? () => setSelected(null) : undefined}
         backLabel="Back to manual library"
       />
+      {reset && (
+        <div className="reset-note" role="status">
+          Manual {String(reset.number).padStart(2, "0")} was replaced (new{" "}
+          {names[reset.kind][0].toLowerCase()} setup). Reading marks were cleared.
+        </div>
+      )}
       {!active && (
         <div className="paper-body">
           <div className="lib-h">

@@ -37,7 +37,7 @@ function Ring({ seconds }: { seconds: number }) {
     </div>
   );
 }
-export function WaitingPhase() {
+export function WaitingPhase({ connected = true }: { connected?: boolean }) {
   return (
     <div className="bs-game">
       <div className="phase">
@@ -49,7 +49,7 @@ export function WaitingPhase() {
         <div className="chips">
           <span className="chip">
             <HudIcon name="wifi" />
-            CONNECTED
+            {connected ? "CONNECTED" : "RECONNECTING"}
           </span>
         </div>
         <details className="phrases">
