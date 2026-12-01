@@ -61,6 +61,79 @@ async function connect(url: string) {
   });
   return { socket, state };
 }
+it.each([6, 8, 9])(
+  "rejects a team of %i before preparing and recovers after splitting it",
+  async (count) => {
+    registry.set(bombSquad.id, bombSquad);
+    server = await createServer({ seed: 9 });
+    const url = await server.listen(43517, "127.0.0.1");
+    const host = await connect(url);
+    const lobbyInfo = await ok(host.socket, "lobby:create", {});
+    await ok(host.socket, "host:attach", lobbyInfo);
+    for (let i = 0; i < count; i++) {
+      const player = await connect(url);
+      await ok(player.socket, "lobby:join", { code: lobbyInfo.code, name: `P${i}` });
+    }
+    await ok(host.socket, "groups:assign", { mode: "count", value: 1, commandId: "groups" });
+    await ok(host.socket, "game:select", { gameId: "bomb-squad", commandId: "game" });
+    const result = await send(host.socket, "game:control", {
+      cmd: "prepare",
+      commandId: "prepare",
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "GROUPS_TOO_SMALL",
+        message:
+          "Each Bomb Squad team can have at most 5 players. Split the teams or save a larger maximum team size in game settings.",
+      },
+    });
+    const lobby = server.manager.get(lobbyInfo.code);
+    expect(lobby.game!.stage).toBe("CONFIGURING");
+    expect(lobby.game!.groups).toEqual([]);
+    expect(lobby.game!.shared).toBeNull();
+    await ok(host.socket, "groups:assign", { mode: "count", value: 2, commandId: "split" });
+    await ok(host.socket, "game:control", { cmd: "prepare", commandId: "retry" });
+    expect((lobby.game!.shared as Session).teams.map((team) => team.phase)).toEqual([
+      "volunteer",
+      "volunteer",
+    ]);
+  },
+);
+
+it("uses saved team size when preparing and preserves other error cases", async () => {
+  registry.set(bombSquad.id, bombSquad);
+  server = await createServer({ seed: 9 });
+  const url = await server.listen(43517, "127.0.0.1");
+  const host = await connect(url);
+  const lobbyInfo = await ok(host.socket, "lobby:create", {});
+  await ok(host.socket, "host:attach", lobbyInfo);
+  const players = [];
+  for (let i = 0; i < 6; i++) {
+    const player = await connect(url);
+    await ok(player.socket, "lobby:join", { code: lobbyInfo.code, name: `P${i}` });
+    players.push(player);
+  }
+  await ok(host.socket, "game:select", { gameId: "bomb-squad", commandId: "game" });
+  const noGroups = await send(host.socket, "game:control", {
+    cmd: "prepare",
+    commandId: "no-groups",
+  });
+  expect(noGroups.ok).toBe(false);
+  const unauthorized = await send(players[0]!.socket, "game:control", {
+    cmd: "prepare",
+    commandId: "forged",
+  });
+  expect(unauthorized.ok ? null : unauthorized.error.code).toBe("UNAUTHORIZED");
+  await ok(host.socket, "groups:assign", { mode: "count", value: 1, commandId: "groups" });
+  await ok(host.socket, "game:configure", { config: { maxTeamSize: 6 }, commandId: "config" });
+  await ok(host.socket, "game:control", { cmd: "prepare", commandId: "prepare" });
+  const lobby = server.manager.get(lobbyInfo.code);
+  expect((lobby.game!.shared as Session).teams[0]!.phase).toBe("volunteer");
+  const again = await send(host.socket, "game:control", { cmd: "prepare", commandId: "again" });
+  expect(again.ok ? null : again.error.code).toBe("INVALID_STATE");
+});
+
 it("protects token reclaim and filters actual Socket.IO payloads after reconnect", async () => {
   let now = 1000000;
   registry.set(bombSquad.id, bombSquad);

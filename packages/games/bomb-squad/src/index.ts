@@ -16,6 +16,12 @@ import {
   type Session,
 } from "./session";
 
+export function teamSizeError(maxTeamSize: number, sizes: number[]): string | null {
+  return sizes.some((size) => size > maxTeamSize)
+    ? `Each Bomb Squad team can have at most ${maxTeamSize} players. Split the teams or save a larger maximum team size in game settings.`
+    : null;
+}
+
 const bombSquad: GameModule<Config, null, Session> = {
   id: "bomb-squad",
   name: "Bomb Squad",
@@ -26,6 +32,7 @@ const bombSquad: GameModule<Config, null, Session> = {
   allowUngroupedSharedActions: true,
   requireTokenReclaim: true,
   configSchema,
+  validateGroup: ({ config, group }) => teamSizeError(config.maxTeamSize, [group.playerIds.length]),
   defaultConfig: configSchema.parse({}),
   configFields: [],
   turnDurationMs: () => null,

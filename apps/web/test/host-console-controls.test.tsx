@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createRng } from "@cangsplayground/core";
 import sharkTank, { configSchema } from "@cangsplayground/game-shark-tank";
+import bombSquad from "@cangsplayground/game-bomb-squad";
 import Host from "../src/routes/Host";
 import { useLobbyStore } from "../src/store";
 import { spyLobby } from "./spy-ux-fixture";
@@ -104,6 +105,46 @@ it("uses Continue in the fixed bar while a team waits, and sends its command", a
 it("removes fixed game controls once every team is finished", async () => {
   await renderHost(spyLobby("FINISHED"));
   expect(container.querySelector(".host-fixed-controls")).toBeNull();
+});
+
+it("blocks oversized Bomb Squad teams using saved settings and permits them after saving", async () => {
+  const lobby = spyLobby();
+  lobby.groups = [
+    { id: "g1", index: 0, name: "Team Red", playerIds: ["1", "2", "3", "4", "5", "6"] },
+  ];
+  lobby.game = {
+    ...lobby.game!,
+    gameId: bombSquad.id,
+    name: bombSquad.name,
+    stage: "CONFIGURING",
+    config: bombSquad.defaultConfig,
+    groups: [],
+  };
+  lobby.catalog = [
+    {
+      id: bombSquad.id,
+      name: bombSquad.name,
+      description: bombSquad.description,
+      minPlayersPerGroup: 2,
+      recommended: bombSquad.recommended,
+      configFields: [],
+      defaultConfig: bombSquad.defaultConfig,
+    },
+  ];
+  await renderHost(lobby);
+  const main = container.querySelector<HTMLButtonElement>(".host-fixed-controls button")!;
+  expect(main.disabled).toBe(true);
+  expect(container.textContent).toContain("at most 5 players");
+  await act(async () =>
+    useLobbyStore
+      .getState()
+      .sync({
+        ...lobby,
+        game: { ...lobby.game!, config: { ...bombSquad.defaultConfig, maxTeamSize: 6 } },
+      }),
+  );
+  expect(main.disabled).toBe(false);
+  expect(container.textContent).not.toContain("at most 5 players");
 });
 
 it.each(["PREP", "PITCH"] as const)(
