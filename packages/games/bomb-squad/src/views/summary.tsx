@@ -1,4 +1,5 @@
 import { PlayerAvatar } from "@cangsplayground/ui";
+import { useEffect, useRef } from "react";
 import type { LobbyView } from "@cangsplayground/core";
 import { HudIcon } from "./icons";
 import "./summary.css";
@@ -26,13 +27,19 @@ export function TeamSummary({
   contributions: { id: string; defuser: number; expert: number }[];
   players: LobbyView["players"];
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, [final]);
   return (
     <div className="phase">
       <span className="chip">
         <HudIcon name="trophy" />
         {final ? "SESSION FINISHED" : "TEAM FINISHED"}
       </span>
-      <h2 tabIndex={-1}>{name.toUpperCase()}</h2>
+      <h2 ref={heading} tabIndex={-1}>
+        {name.toUpperCase()}
+      </h2>
       <div className="sess" style={{ fontSize: 15 }}>
         TOTAL <b style={{ fontSize: 30, color: "var(--accent)" }}>{points}</b>
         <span className="rank">

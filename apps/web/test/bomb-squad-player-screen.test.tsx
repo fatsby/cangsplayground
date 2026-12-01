@@ -108,6 +108,7 @@ it("shows the final team summary from server history without a next-bomb action"
   } as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
   await act(async () => root.render(<PlayerSessionScreen {...props} />));
   expect(el.textContent).toContain("SESSION FINISHED");
+  expect(document.activeElement?.tagName).toBe("H2");
   expect(el.textContent).toContain("ALPHA");
   expect(el.querySelector('[aria-label="Mission history"]')?.textContent).toContain("#01");
   expect(el.textContent).not.toContain("NEXT BOMB");
@@ -215,6 +216,7 @@ it("renders authoritative timeout result and lets only the previous Defuser cont
   } as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
   await act(async () => root.render(<PlayerSessionScreen {...props} />));
   expect(el.textContent).toContain("BOMB EXPLODED");
+  expect(document.activeElement?.textContent).toBe("BOMB EXPLODED");
   expect(el.textContent).toContain("TIME RAN OUT");
   await act(async () =>
     [...el.querySelectorAll("button")]

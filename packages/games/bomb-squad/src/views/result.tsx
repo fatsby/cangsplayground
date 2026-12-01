@@ -1,4 +1,5 @@
 import { PlayerAvatar } from "@cangsplayground/ui";
+import { useEffect, useRef } from "react";
 import type { AvatarConfig } from "@cangsplayground/core";
 import type { scoreBomb } from "../scoring";
 import type { Kind } from "./manual";
@@ -46,6 +47,10 @@ export function ResultPhase({
   pending: boolean;
   onNext: () => void;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
   const success = outcome === "defused";
   const solved = modules.filter((module) => module.solved).length;
   const seconds = Math.max(0, Math.ceil(remaining));
@@ -64,7 +69,9 @@ export function ResultPhase({
           >
             <HudIcon name={success ? "shield" : "burst"} />
           </div>
-          <h2 tabIndex={-1}>{success ? "BOMB DEFUSED" : "BOMB EXPLODED"}</h2>
+          <h2 ref={heading} tabIndex={-1}>
+            {success ? "BOMB DEFUSED" : "BOMB EXPLODED"}
+          </h2>
           <span className="reason">
             <HudIcon name={reason === "time" ? "glass" : reason === "strikes" ? "x" : "check"} />
             {reason === "time"
