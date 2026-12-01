@@ -4,6 +4,91 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { MixerWorkspace } from "../../../packages/games/bomb-squad/src/views/modules/mixer";
 
+it("reorders a draft using a touch drag from the layer grip", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el),
+    change = vi.fn();
+  const state = {
+    vials: [
+      { id: "A", color: "red" as const, inventory: 100 },
+      { id: "B", color: "blue" as const, inventory: 100 },
+    ],
+    solved: false,
+  };
+  const draft = [
+    { vialId: "A", units: 10 },
+    { vialId: "B", units: 20 },
+  ];
+  await act(async () =>
+    root.render(
+      <MixerWorkspace
+        state={state}
+        draft={draft}
+        onDraftChange={change}
+        onSubmit={() => {}}
+        reducedMotion
+      />,
+    ),
+  );
+  const grip = el.querySelector<HTMLElement>('[aria-label="Drag layer 1"]')!;
+  const target = el.querySelector<HTMLElement>('[data-layer-index="1"]')!;
+  const elementFromPoint = vi.spyOn(document, "elementFromPoint").mockReturnValue(target);
+  await act(async () => {
+    grip.dispatchEvent(
+      new PointerEvent("pointerdown", { bubbles: true, pointerId: 1, pointerType: "touch" }),
+    );
+    grip.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: "touch",
+        clientX: 5,
+        clientY: 5,
+      }),
+    );
+  });
+  expect(change).toHaveBeenCalledWith([draft[1], draft[0]]);
+  elementFromPoint.mockRestore();
+  await act(async () => root.unmount());
+  el.remove();
+  Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+});
+
+it("repeats a held dose control without exceeding available inventory or duplicating the release click", async () => {
+  vi.useFakeTimers();
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  const state = { vials: [{ id: "A", color: "red" as const, inventory: 40 }], solved: false };
+  await act(async () =>
+    root.render(
+      <MixerWorkspace
+        state={state}
+        draft={[]}
+        onDraftChange={() => {}}
+        onSubmit={() => {}}
+        reducedMotion
+      />,
+    ),
+  );
+  await act(async () => el.querySelector<HTMLButtonElement>('[aria-label^="Vial A"]')!.click());
+  const plus = el.querySelector<HTMLButtonElement>('[aria-label="More, plus 10 units"]')!;
+  await act(async () => {
+    plus.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    vi.advanceTimersByTime(1200);
+    plus.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    plus.click();
+  });
+  expect(el.textContent).toContain("POUR 40u OF A");
+  await act(async () => root.unmount());
+  el.remove();
+  vi.useRealTimers();
+  Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+});
+
 it("pours a selected dose into a visible ordered layer without submitting", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const el = document.createElement("div");

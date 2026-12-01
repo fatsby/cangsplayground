@@ -24,7 +24,7 @@ A second isolated three-client lobby exercised active-team pause: the host pause
 
 - Obtain the owner decisions already requested for incomplete scoring, numeric host bounds, variant family count, nested pause, replacement knowledge leakage, override duration, waiting/admission and restart recovery. Proposed values have not been approved.
 - Finish host interventions, global/nested pause, recovery, safe admission/transfers, variant families and generation validation. Team pause in timed phases, fixed-count completion and an initial server-derived team summary are implemented; timed incomplete scoring remains unresolved. The current puzzle rules do not yet meet the planned variety or playtest bar.
-- Complete all represented visual states and interaction details, including manual trees, projector events, audio/haptics, Mixer drag and motion, case/result animation and accessibility. Existing component tests are partial evidence, not a fidelity audit.
+- Complete all represented visual states and interaction details, including remaining manual trees, projector events, audio/haptics, Mixer motion and device-level touch drag, case/result animation and accessibility. Existing component tests are partial evidence, not a fidelity audit.
 - Run the full BS-01–BS-22 and UI acceptance matrices with independent browser sessions, matched deterministic fixtures, image and motion review at every required viewport, reduced motion, supported devices and a physical projector. Playtest with the required ESL participants and team sizes.
 
 ## Latest checks

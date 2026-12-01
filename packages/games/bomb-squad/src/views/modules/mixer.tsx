@@ -39,15 +39,37 @@ export function MixerWorkspace({
   const [pick, setPick] = useState<number | null>(null);
   const [pouring, setPouring] = useState(false);
   const timer = useRef<number | null>(null);
+  const hold = useRef<{ timer: number | null; started: number; repeated: boolean }>({
+    timer: null,
+    started: 0,
+    repeated: false,
+  });
   const drag = useRef<number | null>(null);
   const vialElements = useRef(new Map<string, HTMLButtonElement>());
   const beakerElement = useRef<HTMLDivElement>(null);
   useEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
+      if (hold.current.timer !== null) window.clearTimeout(hold.current.timer);
     },
     [],
   );
+  useEffect(() => {
+    const release = () => {
+      if (hold.current.timer !== null) window.clearTimeout(hold.current.timer);
+      hold.current.timer = null;
+      if (hold.current.repeated)
+        window.setTimeout(() => {
+          hold.current.repeated = false;
+        }, 0);
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, []);
   const total = draft.reduce((sum, item) => sum + item.units, 0);
   const vial = state.vials.find((item) => item.id === selected);
   const used = (id: string) =>
@@ -56,6 +78,31 @@ export function MixerWorkspace({
   const available = vial ? vial.inventory - used(vial.id) : 0;
   const max = Math.min(available, room);
   const locked = pending || state.solved || pouring;
+  const stopHold = () => {
+    if (hold.current.timer !== null) window.clearTimeout(hold.current.timer);
+    hold.current.timer = null;
+  };
+  const startHold = (delta: number) => {
+    stopHold();
+    hold.current.started = Date.now();
+    hold.current.repeated = false;
+    const repeat = () => {
+      hold.current.repeated = true;
+      setDose((value) => Math.max(10, Math.min(max, value + delta)));
+      hold.current.timer = window.setTimeout(
+        repeat,
+        Date.now() - hold.current.started >= 1000 ? 70 : 150,
+      );
+    };
+    hold.current.timer = window.setTimeout(repeat, 450);
+  };
+  const clickDose = (delta: number) => {
+    if (hold.current.repeated) {
+      hold.current.repeated = false;
+      return;
+    }
+    setDose((value) => Math.max(10, Math.min(max, value + delta)));
+  };
   const change = (next: Pour[]) => onDraftChange(next);
   const pour = () => {
     if (!vial || dose > max || dose < 10 || locked) return;
@@ -161,7 +208,11 @@ export function MixerWorkspace({
           className="sbtn"
           aria-label="Less, minus 10 units"
           disabled={!vial || dose <= 10 || locked}
-          onClick={() => setDose(dose - 10)}
+          onPointerDown={() => startHold(-10)}
+          onPointerUp={stopHold}
+          onPointerLeave={stopHold}
+          onPointerCancel={stopHold}
+          onClick={() => clickDose(-10)}
         >
           −
         </button>
@@ -176,7 +227,11 @@ export function MixerWorkspace({
           className="sbtn"
           aria-label="More, plus 10 units"
           disabled={!vial || dose + 10 > max || locked}
-          onClick={() => setDose(dose + 10)}
+          onPointerDown={() => startHold(10)}
+          onPointerUp={stopHold}
+          onPointerLeave={stopHold}
+          onPointerCancel={stopHold}
+          onClick={() => clickDose(10)}
         >
           +
         </button>
@@ -244,6 +299,7 @@ export function MixerWorkspace({
               {draft.map((entry, i) => (
                 <li
                   key={i}
+                  data-layer-index={i}
                   draggable={!locked}
                   onDragStart={() => {
                     drag.current = i;
@@ -257,7 +313,36 @@ export function MixerWorkspace({
                 >
                   <button className="rung" aria-pressed={pick === i} onClick={() => setPick(i)}>
                     <span className="ord">{i + 1}</span>
-                    <span aria-hidden="true">⋮⋮</span>
+                    <span
+                      className="grip"
+                      role="img"
+                      aria-label={`Drag layer ${i + 1}`}
+                      style={{ touchAction: "none" }}
+                      onPointerDown={(event) => {
+                        if (locked || event.pointerType === "mouse") return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        drag.current = i;
+                        event.currentTarget.setPointerCapture?.(event.pointerId);
+                      }}
+                      onPointerUp={(event) => {
+                        if (drag.current === null || event.pointerType === "mouse") return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        const target = document
+                          .elementFromPoint(event.clientX, event.clientY)
+                          ?.closest<HTMLElement>("[data-layer-index]");
+                        const destination = Number(target?.dataset.layerIndex);
+                        if (target && Number.isInteger(destination) && destination !== drag.current)
+                          reorder(drag.current, destination);
+                        drag.current = null;
+                      }}
+                      onPointerCancel={() => {
+                        drag.current = null;
+                      }}
+                    >
+                      ⋮⋮
+                    </span>
                     <span>{entry.vialId}</span>
                     <b>{entry.units}u</b>
                   </button>
