@@ -7,6 +7,7 @@ import { HostConfigForm } from "./config";
 const views: GameViews = {
   allowUngroupedPlayerScreen: true,
   fullBleedPlayerScreen: true,
+  inlinePlayerConnection: true,
   fullBleedProjectorScreen: true,
   PlayerScreen: () => null,
   PlayerSessionScreen,

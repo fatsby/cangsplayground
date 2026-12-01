@@ -31,6 +31,8 @@ export function ActiveExpert({
   total,
   manuals,
   paused = false,
+  connection = "online",
+  onRetry,
   onSettings,
 }: {
   teamName: string;
@@ -44,6 +46,8 @@ export function ActiveExpert({
   total: number;
   manuals: ExpertManual[];
   paused?: boolean;
+  connection?: "connecting" | "online" | "reconnecting";
+  onRetry?: () => void;
   onSettings: () => void;
 }) {
   const [selected, setSelected] = useState<string | null>(() =>
@@ -61,6 +65,8 @@ export function ActiveExpert({
         strikes={strikes}
         maxStrikes={maxStrikes}
         paused={paused ? "team" : undefined}
+        connection={connection}
+        onRetry={onRetry}
         bays={Array.from({ length: total }, (_, i) => ({ done: i < solved }))}
         onSettings={onSettings}
         expert

@@ -18,6 +18,8 @@ export interface SessionViewProps {
   lobby: LobbyView;
   session: GameSessionView;
   serverNow: () => number;
+  connection?: "connecting" | "online" | "reconnecting";
+  onRetry?: () => void;
   /** Host: a command is in flight. */
   busy?: boolean;
   act?: (action: GameAction) => Promise<boolean>;
@@ -27,6 +29,7 @@ export type GameControl = C2SPayload<"game:control">["cmd"];
 export interface GameViews {
   allowUngroupedPlayerScreen?: boolean;
   fullBleedPlayerScreen?: boolean;
+  inlinePlayerConnection?: boolean;
   fullBleedProjectorScreen?: boolean;
   HostConfigForm?: React.ComponentType<{
     config: Record<string, unknown>;

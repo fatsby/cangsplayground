@@ -13,6 +13,81 @@ import {
 } from "../../../packages/games/bomb-squad/src/session";
 import { projectSession } from "../../../packages/games/bomb-squad/src/session-view";
 
+it("shows reconnecting and disables gameplay without stopping the authoritative display clock", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  const state = settleSession(
+    startSession(
+      validateConfig({ modulePool: ["maze"] }).data!,
+      [{ id: "g", roster: ["a", "b", "c"] }],
+      0,
+    ),
+    15000,
+    () => 0,
+  );
+  const id = state.teams[0]!.defuser!,
+    send = vi.fn();
+  const props = {
+    session: { shared: projectSession(state, { kind: "player", playerId: id }) },
+    lobby: { players: [], groups: [] },
+    me: { playerId: id, name: id, groupId: "g" },
+    serverNow: () => 25000,
+    act: send,
+    connection: "reconnecting",
+    onRetry: vi.fn(),
+  } as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
+  await act(async () => root.render(<PlayerSessionScreen {...props} />));
+  expect(el.textContent).toContain("RECONNECTING");
+  expect(el.textContent).not.toContain("VALIDATING");
+  expect(el.querySelector('[aria-label="Bomb time remaining"]')?.textContent).toContain(
+    "5 minutes 50 seconds",
+  );
+  await act(async () =>
+    [...el.querySelectorAll("button")]
+      .find((button) => button.getAttribute("aria-label")?.includes("Maze Navigation. Open"))!
+      .click(),
+  );
+  expect(
+    [...el.querySelectorAll<HTMLButtonElement>(".dpad button")].every((button) => button.disabled),
+  ).toBe(true);
+  expect(send).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+  el.remove();
+  Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+});
+
+it("does not replay an explosion transition missed during a disconnect", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  const active = settleSession(
+    startSession(validateConfig({}).data!, [{ id: "g", roster: ["a", "b", "c"] }], 0),
+    15000,
+    () => 0,
+  );
+  const result = settleSession(active, 375000, () => 0),
+    id = active.teams[0]!.defuser!;
+  const props = (state: typeof active, connection: "online" | "reconnecting") =>
+    ({
+      session: { shared: projectSession(state, { kind: "player", playerId: id }) },
+      lobby: { players: [], groups: [] },
+      me: { playerId: id, name: id, groupId: "g" },
+      serverNow: () => 375000,
+      connection,
+    }) as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
+  await act(async () => root.render(<PlayerSessionScreen {...props(active, "online")} />));
+  await act(async () => root.render(<PlayerSessionScreen {...props(active, "reconnecting")} />));
+  await act(async () => root.render(<PlayerSessionScreen {...props(result, "online")} />));
+  expect(el.textContent).toContain("BOMB EXPLODED");
+  expect(el.textContent).not.toContain("SKIP TO RESULT");
+  await act(async () => root.unmount());
+  el.remove();
+  Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+});
+
 it("honors explicit motion preferences and otherwise follows the system setting", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const original = window.matchMedia;

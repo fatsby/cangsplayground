@@ -19,7 +19,7 @@ import { MobileToaster } from "../components/MobileToaster";
 import { AvatarEditor } from "../components/AvatarEditor";
 import { GameVoteBallot } from "../components/game-vote/GameVoteBallot";
 import { gameViews } from "../games/registry";
-import { readToken, request } from "../socket";
+import { readToken, request, socket } from "../socket";
 import { useLobbyStore } from "../store";
 import { Loading, SessionBoundary, useRole, useWakeLock } from "../components/session";
 export default function Player() {
@@ -98,7 +98,11 @@ export default function Player() {
       />
     ) : null;
   return (
-    <SessionBoundary code={code} error={error}>
+    <SessionBoundary
+      code={code}
+      error={error}
+      inlineConnection={!!(showSession && sessionViews?.inlinePlayerConnection)}
+    >
       <MobileToaster />
       <main
         className={`mobile-screen player-screen ${group && !fullBleed ? "player-team" : ""} ${fullBleed ? "player-session-full" : ""}`}
@@ -146,6 +150,11 @@ export default function Player() {
                   session={session}
                   me={view.me}
                   serverNow={serverNow}
+                  connection={connection}
+                  onRetry={() => {
+                    socket.disconnect();
+                    socket.connect();
+                  }}
                   act={act}
                 />
               </section>

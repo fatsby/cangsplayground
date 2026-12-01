@@ -26,11 +26,13 @@ export function SessionBoundary({
   code,
   error,
   projector = false,
+  inlineConnection = false,
 }: {
   children: ReactNode;
   code: string;
   error?: string;
   projector?: boolean;
+  inlineConnection?: boolean;
 }) {
   const { connection, terminal, disconnectedAt } = useLobbyStore();
   const [now, setNow] = useState(Date.now());
@@ -64,7 +66,7 @@ export function SessionBoundary({
         </EmptyState>
       </main>
     );
-  if (!projector && disconnectedAt && now - disconnectedAt > 30000)
+  if (!projector && !inlineConnection && disconnectedAt && now - disconnectedAt > 30000)
     return (
       <main className="mobile-screen">
         <EmptyState message="We cannot connect right now">
@@ -82,7 +84,7 @@ export function SessionBoundary({
     );
   return (
     <>
-      {connection !== "online" && <ReconnectingBanner />}
+      {connection !== "online" && !inlineConnection && <ReconnectingBanner />}
       {children}
     </>
   );

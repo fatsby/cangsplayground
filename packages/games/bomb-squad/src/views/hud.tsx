@@ -35,6 +35,8 @@ export interface HudProps {
   bays: { done: boolean; progress?: number }[];
   paused?: "team" | "global";
   pending?: boolean;
+  connection?: "connecting" | "online" | "reconnecting";
+  onRetry?: () => void;
   onSettings: () => void;
   onBack?: () => void;
   backLabel?: string;
@@ -183,6 +185,13 @@ export function BombHud(props: HudProps) {
           <div className="hud-banner paused" role="status">
             {props.paused === "global" ? "HOST PAUSED THE SESSION" : "HOST PAUSED YOUR TEAM"} ·
             TIMER FROZEN
+          </div>
+        )}
+        {!props.paused && props.connection && props.connection !== "online" && (
+          <div className="hud-banner off" role="status">
+            <HudIcon name="wifi" />
+            <span className="dots">RECONNECTING</span>
+            <button onClick={props.onRetry}>RETRY</button>
           </div>
         )}
         {props.pending && (

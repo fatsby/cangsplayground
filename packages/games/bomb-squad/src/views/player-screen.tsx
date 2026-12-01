@@ -22,6 +22,8 @@ export function PlayerSessionScreen({
   me,
   act,
   serverNow,
+  connection = "online",
+  onRetry,
 }: SessionViewProps & { me: NonNullable<LobbyView["me"]> }) {
   const [now, setNow] = useState(serverNow);
   const [pending, setPending] = useState(false);
@@ -92,7 +94,7 @@ export function PlayerSessionScreen({
   const view = session.shared as ReturnType<typeof projectSession> | null;
   const team = view?.teams.find((item) => "roster" in item && item.roster?.includes(me.playerId));
   useEffect(() => {
-    if (!team || team.phase !== "active" || team.deadline === null) {
+    if (!team || team.phase !== "active" || team.deadline === null || connection !== "online") {
       previousClock.current = null;
       return;
     }
@@ -102,10 +104,11 @@ export function PlayerSessionScreen({
     const cue = timerCue(previous?.bomb === bomb ? previous.seconds : null, seconds);
     if (cue === "warning" || cue === "countdown") audio.current?.play(cue, preferences, true);
     previousClock.current = { bomb, seconds };
-  }, [team, now, preferences]);
+  }, [team, now, preferences, connection]);
   useEffect(() => {
     if (
       !team ||
+      connection !== "online" ||
       (team.phase !== "active" && team.phase !== "result" && team.phase !== "finished")
     ) {
       previousProgress.current = null;
@@ -147,7 +150,7 @@ export function PlayerSessionScreen({
       solved: team.solved,
       phase: team.phase,
     };
-  }, [team, preferences]);
+  }, [team, preferences, connection]);
   if (!view) return null;
   if (!team || (team.phase !== "active" && team.phase !== "result" && team.phase !== "finished"))
     lastActive.current = null;
@@ -160,7 +163,7 @@ export function PlayerSessionScreen({
         ? 0
         : Math.max(0, Math.ceil((team.deadline - now) / 1000));
   const volunteer = async (willing: boolean) => {
-    if (!act || !team || pending) return;
+    if (!act || !team || pending || connection !== "online") return;
     setPending(true);
     try {
       await act({
@@ -180,7 +183,7 @@ export function PlayerSessionScreen({
     team.bombId
   ) {
     const send = async (module: DefuserModule, input: unknown) => {
-      if (!act || pending) return;
+      if (!act || pending || connection !== "online") return;
       setPending(true);
       try {
         await act({
@@ -197,23 +200,26 @@ export function PlayerSessionScreen({
         setPending(false);
       }
     };
-    lastActive.current = {
-      bombId: team.bombId,
-      role: "defuser",
-      props: {
-        teamName: group?.name ?? team.id,
-        attempt: team.attempt,
-        difficulty: team.difficulty,
-        seconds,
-        duration: team.duration,
-        strikes: team.strikes,
-        maxStrikes: team.maxStrikes,
-        paused: team.pausedRemaining !== null,
-        modules: team.modules as DefuserModule[],
-        pending: true,
-        reducedMotion: reduced,
-      },
-    };
+    lastActive.current =
+      connection === "online"
+        ? {
+            bombId: team.bombId,
+            role: "defuser",
+            props: {
+              teamName: group?.name ?? team.id,
+              attempt: team.attempt,
+              difficulty: team.difficulty,
+              seconds,
+              duration: team.duration,
+              strikes: team.strikes,
+              maxStrikes: team.maxStrikes,
+              paused: team.pausedRemaining !== null,
+              modules: team.modules as DefuserModule[],
+              pending: true,
+              reducedMotion: reduced,
+            },
+          }
+        : null;
     return (
       <div className={`bs-game${reduced ? " bs-reduced" : ""}`}>
         <ActiveDefuser
@@ -225,6 +231,8 @@ export function PlayerSessionScreen({
           strikes={team.strikes}
           maxStrikes={team.maxStrikes}
           paused={team.pausedRemaining !== null}
+          connection={connection}
+          onRetry={onRetry}
           modules={team.modules as DefuserModule[]}
           pending={pending}
           reducedMotion={reduced}
@@ -257,23 +265,26 @@ export function PlayerSessionScreen({
     team.manuals &&
     team.bombId
   ) {
-    lastActive.current = {
-      bombId: team.bombId,
-      role: "expert",
-      props: {
-        teamName: group?.name ?? team.id,
-        attempt: team.attempt,
-        difficulty: team.difficulty,
-        seconds,
-        duration: team.duration,
-        strikes: team.strikes,
-        maxStrikes: team.maxStrikes,
-        paused: team.pausedRemaining !== null,
-        solved: team.solved,
-        total: team.total,
-        manuals: team.manuals as ExpertManual[],
-      },
-    };
+    lastActive.current =
+      connection === "online"
+        ? {
+            bombId: team.bombId,
+            role: "expert",
+            props: {
+              teamName: group?.name ?? team.id,
+              attempt: team.attempt,
+              difficulty: team.difficulty,
+              seconds,
+              duration: team.duration,
+              strikes: team.strikes,
+              maxStrikes: team.maxStrikes,
+              paused: team.pausedRemaining !== null,
+              solved: team.solved,
+              total: team.total,
+              manuals: team.manuals as ExpertManual[],
+            },
+          }
+        : null;
     return (
       <div className={`bs-game${reduced ? " bs-reduced" : ""}`}>
         <ActiveExpert
@@ -285,6 +296,8 @@ export function PlayerSessionScreen({
           strikes={team.strikes}
           maxStrikes={team.maxStrikes}
           paused={team.pausedRemaining !== null}
+          connection={connection}
+          onRetry={onRetry}
           solved={team.solved}
           total={team.total}
           manuals={team.manuals as ExpertManual[]}
@@ -371,7 +384,7 @@ export function PlayerSessionScreen({
         })}
         volunteers={team.volunteers}
         onVolunteer={volunteer}
-        pending={pending || team.pausedRemaining !== null}
+        pending={pending || team.pausedRemaining !== null || connection !== "online"}
       />
     );
   else if (team.phase === "reveal" && "role" in team && team.role && team.defuser) {
@@ -419,7 +432,7 @@ export function PlayerSessionScreen({
         ? player(team.defuser)
         : undefined;
     const next = async () => {
-      if (!act || pending) return;
+      if (!act || pending || connection !== "online") return;
       setPending(true);
       try {
         await act({
@@ -445,7 +458,7 @@ export function PlayerSessionScreen({
         rank={team.rank}
         canNext={team.canNext}
         defuser={defuser || undefined}
-        pending={pending}
+        pending={pending || connection !== "online"}
         onNext={next}
       />
     );
@@ -486,6 +499,13 @@ export function PlayerSessionScreen({
         {team?.pausedRemaining != null && (
           <div className="hud-banner paused" role="status">
             HOST PAUSED YOUR TEAM · TIMER FROZEN
+          </div>
+        )}
+        {team?.pausedRemaining == null && connection !== "online" && (
+          <div className="hud-banner off" role="status">
+            <HudIcon name="wifi" />
+            <span className="dots">RECONNECTING</span>
+            <button onClick={onRetry}>RETRY</button>
           </div>
         )}
       </div>
