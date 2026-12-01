@@ -2,6 +2,10 @@ import type { Preferences } from "./settings";
 
 type Note = readonly [number, number, OscillatorType?];
 const cues = {
+  cut: [[520, 0.15, "sawtooth"]],
+  key: [[660, 0.1]],
+  toggle: [[440, 0.1]],
+  move: [[520, 0.1]],
   warning: [[880, 0.12]],
   countdown: [[1000, 0.08]],
   exploded: [

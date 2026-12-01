@@ -15,6 +15,7 @@ import { ResultTransition } from "./result-transition";
 import { TeamSummary } from "./summary";
 import { GameAudio } from "./audio";
 import { timerCue } from "./timer-cues";
+import { progressCue } from "./feedback";
 
 export function PlayerSessionScreen({
   session,
@@ -69,6 +70,7 @@ export function PlayerSessionScreen({
     strikes: number;
     solved: number;
     phase: string;
+    modules: Parameters<typeof progressCue>[0];
   } | null>(null);
   useEffect(() => {
     const instance = new GameAudio();
@@ -116,6 +118,10 @@ export function PlayerSessionScreen({
     }
     const bomb = `${team.id}:${team.attempt}`;
     const previous = previousProgress.current;
+    const modules =
+      "modules" in team && team.modules
+        ? team.modules.map(({ id, revision, kind, progress }) => ({ id, revision, kind, progress }))
+        : [];
     const vibrate = (pattern: number | number[]) => {
       if (preferences.haptics) {
         try {
@@ -142,6 +148,12 @@ export function PlayerSessionScreen({
       } else if (team.solved > previous.solved) {
         audio.current?.play("solved", preferences);
         vibrate(80);
+      } else {
+        const cue = progressCue(previous.modules, modules);
+        if (cue) {
+          audio.current?.play(cue, preferences);
+          vibrate(cue === "move" ? 20 : cue === "cut" ? 30 : 25);
+        }
       }
     }
     previousProgress.current = {
@@ -149,6 +161,7 @@ export function PlayerSessionScreen({
       strikes: team.strikes,
       solved: team.solved,
       phase: team.phase,
+      modules,
     };
   }, [team, preferences, connection]);
   if (!view) return null;
