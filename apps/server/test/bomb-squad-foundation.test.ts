@@ -19,6 +19,12 @@ describe("Bomb Squad integration foundation", () => {
       lobby.selectGame(bombSquad.id);
       lobby.assign("count", 2);
       lobby.control("prepare");
+      const vote = {
+        type: "bomb:volunteer",
+        payload: { actionId: "vol-1", attempt: 0, willing: true },
+      };
+      lobby.action(players[0]!.id, vote);
+      expect(() => lobby.action(players[0]!.id, vote)).not.toThrow();
       const waiting = manager.join(lobby.code, "Waiting").player;
       expect(waiting.groupId).toBeNull();
       expect((lobby.game!.shared as Session).waiting).toContain(waiting.id);

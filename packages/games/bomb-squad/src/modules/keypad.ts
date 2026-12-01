@@ -1,7 +1,7 @@
 import type { Difficulty } from "../scoring";
 import type { Rng } from "../teams";
 
-const symbols = ["star", "moon", "triangle", "diamond", "spiral", "cross"] as const;
+const symbols = ["star", "moon", "tri", "diamond", "spade", "cross"] as const;
 export type SymbolId = (typeof symbols)[number];
 export interface KeypadState {
   layout: SymbolId[];

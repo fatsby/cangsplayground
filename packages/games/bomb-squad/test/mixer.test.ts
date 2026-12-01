@@ -15,6 +15,8 @@ describe("mixer", () => {
     ] as const) {
       const state = generateMixer(difficulty, () => 0.4);
       const manual = projectMixerExpert(state);
+      expect(manual.units % 10).toBe(0);
+      expect(state.vials.every((vial) => vial.inventory >= 10)).toBe(true);
       expect(state.vials).toHaveLength(count);
       const ordered = [...state.vials].sort(
         (a, b) => manual.priority.indexOf(a.color) - manual.priority.indexOf(b.color),

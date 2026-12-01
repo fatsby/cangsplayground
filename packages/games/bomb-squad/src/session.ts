@@ -23,6 +23,7 @@ export interface SessionTeam {
     bombId: string;
     outcome: "defused" | "exploded";
     score: ReturnType<typeof scoreBomb>;
+    activeSeconds: number;
   }[];
 }
 export interface Session {
@@ -31,6 +32,7 @@ export interface Session {
   endsAt: number | null;
   ended: boolean;
   waiting: string[];
+  inspection: { teamId: string; moduleId: string } | null;
 }
 export function startSession(
   config: Config,
@@ -49,6 +51,7 @@ export function startSession(
     config,
     ended: false,
     waiting: [],
+    inspection: null,
     endsAt: config.sessionMode === "duration" ? now + config.sessionMinutes * 60000 : null,
     teams: groups.map((group) => ({
       ...group,
@@ -66,6 +69,16 @@ export function startSession(
       history: [],
     })),
   };
+}
+export function inspectModule(session: Session, teamId: string, moduleId: string): Session {
+  const team = session.teams.find((candidate) => candidate.id === teamId);
+  if (
+    !team ||
+    team.phase !== "active" ||
+    !team.bomb?.modules.some((module) => module.id === moduleId)
+  )
+    return session;
+  return { ...session, inspection: { teamId, moduleId } };
 }
 export function sessionDeadlines(session: Session) {
   if (session.ended) return [];
@@ -100,7 +113,7 @@ export function sessionAction(
       !action.actionId ||
       action.actionId.length > 128 ||
       action.attempt !== team.attempt ||
-      team.actionIds.includes(action.actionId))
+      team.actionIds.includes(`${actor}:${action.actionId}`))
   )
     return session;
   if (action.type === "next") {
@@ -119,7 +132,7 @@ export function sessionAction(
       volunteers: [],
       outcome: null,
       strikes: 0,
-      actionIds: [],
+      actionIds: [...team.actionIds, `${actor}:${action.actionId}`].slice(-200),
     };
     return { ...session, teams };
   }
@@ -179,7 +192,7 @@ export function sessionAction(
   teams[index] = {
     ...team,
     volunteers,
-    actionIds: [...team.actionIds, action.actionId].slice(-200),
+    actionIds: [...team.actionIds, `${actor}:${action.actionId}`].slice(-200),
   };
   return { ...session, teams };
 }
@@ -280,6 +293,14 @@ function finalize(
   return {
     ...team,
     points: team.points + score.total,
-    history: [...team.history, { bombId: team.bomb.id, outcome, score }],
+    history: [
+      ...team.history,
+      {
+        bombId: team.bomb.id,
+        outcome,
+        score,
+        activeSeconds: outcome === "defused" ? Math.max(0, team.bomb.duration - remaining) : 0,
+      },
+    ],
   };
 }

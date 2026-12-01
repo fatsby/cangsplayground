@@ -1,0 +1,97 @@
+.bs-game {
+  .keys {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 14px;
+    background: #0e1014;
+    border: 1px solid #2a2e36;
+    border-radius: 16px;
+  }
+  .key {
+    min-height: 96px;
+    border-radius: 16px;
+    border: 1px solid #4b5563;
+    background: linear-gradient(#3a404b, #2a2f38);
+    box-shadow:
+      0 5px 0 #15181d,
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    display: grid;
+    place-items: center;
+    position: relative;
+    color: #e2e8f0;
+  }
+  .key svg.sym {
+    width: 46px;
+    height: 46px;
+    fill: currentColor;
+  }
+  .key:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #15181d;
+  }
+  .key.done {
+    background: linear-gradient(#173b26, #122c1e);
+    border-color: #22c55e;
+    color: #86efac;
+    box-shadow: 0 1px 0 #0a1a10;
+    transform: translateY(4px);
+  }
+  .key .kled {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #1f2937;
+    border: 1px solid #000;
+  }
+  .key.done .kled {
+    background: var(--ok);
+    box-shadow: 0 0 8px var(--ok);
+  }
+  .key .kchk {
+    position: absolute;
+    left: 8px;
+    top: 6px;
+    color: var(--ok);
+    width: 16px;
+    height: 16px;
+  }
+  .key .kname {
+    position: absolute;
+    bottom: 6px;
+    font: 700 9px var(--mono);
+    letter-spacing: 0.12em;
+    color: var(--tx3);
+  }
+  .hist {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .hist .slot {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    border: 2px dashed #4b5563;
+    display: grid;
+    place-items: center;
+    color: var(--tx3);
+    font: 800 14px var(--mono);
+  }
+  .hist .slot.d {
+    border: 2px solid var(--ok);
+    background: #0f2a1a;
+    color: #86efac;
+  }
+  .hist .slot svg.sym {
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+  }
+  .hist .arrow {
+    color: var(--tx3);
+  }
+}

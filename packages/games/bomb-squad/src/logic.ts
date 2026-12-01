@@ -72,7 +72,7 @@ export function act(
     !team ||
     team.phase !== "active" ||
     now >= team.deadline ||
-    team.actionIds.includes(command.actionId)
+    team.actionIds.includes(`${actor}:${command.actionId}`)
   )
     return session;
   const moduleIndex = team.modules.findIndex(
@@ -109,7 +109,7 @@ export function act(
     modules,
     strikes,
     phase,
-    actionIds: [...team.actionIds, command.actionId].slice(-200),
+    actionIds: [...team.actionIds, `${actor}:${command.actionId}`].slice(-200),
   };
   return { ...session, teams };
 }

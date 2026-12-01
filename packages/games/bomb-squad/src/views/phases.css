@@ -1,0 +1,58 @@
+.bs-game {
+  .phrases {
+    background: #fff;
+    border: 1px solid #d6d3cb;
+    border-radius: 14px;
+    padding: 0 12px;
+  }
+  .phrases summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 900 12px var(--mono);
+    letter-spacing: 0.12em;
+    color: var(--ink2);
+    cursor: pointer;
+  }
+  .phrases ul {
+    margin: 0 0 12px;
+    padding-left: 18px;
+    display: grid;
+    gap: 6px;
+    font-size: 15px;
+  }
+  .reset-note {
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #78350f;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font: 700 13px var(--sans);
+    margin-bottom: 10px;
+  }
+
+  .pid {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    vertical-align: middle;
+    text-align: left;
+  }
+  .rolecard .big svg {
+    width: 56px;
+    height: 56px;
+  }
+  .phase .phrases {
+    background: var(--surface);
+    border-color: var(--edge);
+    color: var(--tx);
+    width: 100%;
+    text-align: left;
+  }
+  .phase .phrases summary {
+    color: var(--tx2);
+  }
+}

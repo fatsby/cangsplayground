@@ -1,7 +1,7 @@
 import type { Difficulty } from "../scoring";
 import type { Rng } from "../teams";
 
-const colors = ["red", "blue", "yellow", "green", "white", "purple"] as const;
+const colors = ["red", "blue", "yellow", "green", "white"] as const;
 export type WireColor = (typeof colors)[number];
 export interface WireState {
   strips: { id: string; color: WireColor; cut: boolean }[];
@@ -19,8 +19,11 @@ function shuffle<T>(items: readonly T[], rng: Rng): T[] {
 }
 export function generateWire(difficulty: Difficulty, rng: Rng): WireState {
   const [count, required] = { easy: [4, 2], medium: [5, 3], hard: [6, 4] }[difficulty]!;
+  const choices: WireColor[] = shuffle(colors, rng);
+  if (count! > choices.length)
+    choices.push(choices[Math.min(choices.length - 1, Math.floor(rng() * choices.length))]!);
   return {
-    strips: shuffle(colors, rng)
+    strips: shuffle(choices, rng)
       .slice(0, count)
       .map((color, i) => ({ id: String(i + 1), color, cut: false })),
     priority: shuffle(colors, rng),
@@ -52,7 +55,7 @@ export function projectWireDefuser(state: WireState) {
 export function projectWireExpert(state: WireState) {
   return {
     priority: [...state.priority],
-    rule: "Cut the highest-priority remaining color each time.",
+    rule: "Cut the highest-priority remaining color each time; if colors match, choose the uppermost strip.",
     required: state.required,
   };
 }

@@ -5,9 +5,28 @@ import {
   projectModuleExpert,
   projectModuleProgress,
 } from "./modules/registry";
+import { rankTeams } from "./scoring";
+import { difficultyFor } from "./lifecycle";
 
 /** Explicitly constructs role-scoped payloads; canonical modules never leave the server. */
 export function projectSession(session: Session, viewer: Viewer) {
+  const inspectedTeam =
+    viewer.kind === "host" && session.inspection
+      ? session.teams.find(
+          (team) => team.id === session.inspection!.teamId && team.phase === "active",
+        )
+      : undefined;
+  const inspectedModule = inspectedTeam?.bomb?.modules.find(
+    (module) => module.id === session.inspection?.moduleId,
+  );
+  const ranks = rankTeams(
+    session.teams.map((team) => ({
+      id: team.id,
+      points: team.points,
+      defused: team.history.filter((result) => result.outcome === "defused").length,
+      activeTime: team.history.reduce((sum, result) => sum + result.activeSeconds, 0),
+    })),
+  );
   const teams = session.teams.map((team) => {
     const member = viewer.kind === "player" && team.roster.includes(viewer.playerId);
     const base = {
@@ -15,8 +34,18 @@ export function projectSession(session: Session, viewer: Viewer) {
       phase: team.phase,
       deadline: team.deadline,
       attempt: team.attempt,
+      difficulty:
+        team.attempt > 0
+          ? difficultyFor(session.config.difficulty, team.attempt)
+          : difficultyFor(session.config.difficulty, 1),
       defuser: team.defuser,
       outcome: team.outcome,
+      strikes: team.strikes,
+      maxStrikes: session.config.maxStrikes,
+      points: team.points,
+      rank: ranks.find((result) => result.id === team.id)!.rank,
+      solved: team.bomb?.modules.filter((module) => module.puzzle.state.solved).length ?? 0,
+      total: team.bomb?.modules.length ?? 0,
     };
     if (viewer.kind !== "player" || !member) return base;
     const own = { ...base, roster: [...team.roster], volunteers: [...team.volunteers] };
@@ -31,7 +60,11 @@ export function projectSession(session: Session, viewer: Viewer) {
       duration: team.bomb.duration,
       assignments: defuser
         ? []
-        : assigned.map((module) => ({ id: module.id, kind: module.puzzle.kind })),
+        : assigned.map((module) => ({
+            id: module.id,
+            kind: module.puzzle.kind,
+            number: team.bomb!.modules.indexOf(module) + 1,
+          })),
     };
     if (team.phase !== "active") return reveal;
     return defuser
@@ -59,6 +92,17 @@ export function projectSession(session: Session, viewer: Viewer) {
     ended: session.ended,
     endsAt: session.endsAt,
     teams,
+    ...(viewer.kind === "host" && inspectedTeam && inspectedModule
+      ? {
+          inspection: {
+            teamId: inspectedTeam.id,
+            moduleId: inspectedModule.id,
+            revision: inspectedModule.revision,
+            puzzle: structuredClone(inspectedModule.puzzle),
+            manual: projectModuleExpert(inspectedModule.puzzle),
+          },
+        }
+      : {}),
     ...(viewer.kind === "host"
       ? { waiting: [...session.waiting] }
       : viewer.kind === "player"

@@ -3,7 +3,7 @@ import { generateWire, cutWire, projectWireDefuser, projectWireExpert } from "..
 
 const rng = () => 0.4;
 describe("fictional wire puzzle", () => {
-  it("generates unique strips and a manual whose priority determines each required cut", () => {
+  it("generates labeled strips and a manual whose priority determines each required cut", () => {
     for (const [difficulty, count, steps] of [
       ["easy", 4, 2],
       ["medium", 5, 3],
@@ -11,7 +11,11 @@ describe("fictional wire puzzle", () => {
     ] as const) {
       let puzzle = generateWire(difficulty, rng);
       expect(puzzle.strips).toHaveLength(count);
-      expect(new Set(puzzle.strips.map((s) => s.color)).size).toBe(count);
+      expect(
+        puzzle.strips.every((strip) =>
+          ["red", "blue", "yellow", "green", "white"].includes(strip.color),
+        ),
+      ).toBe(true);
       const manual = projectWireExpert(puzzle);
       const order = [...puzzle.strips].sort(
         (a, b) => manual.priority.indexOf(a.color) - manual.priority.indexOf(b.color),

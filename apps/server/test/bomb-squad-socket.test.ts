@@ -11,6 +11,7 @@ import {
   type ServerToClientEvents,
 } from "@cangsplayground/core";
 import bombSquad from "../../../packages/games/bomb-squad/src/index";
+import type { Session } from "../../../packages/games/bomb-squad/src/session";
 import { registry } from "../src/games/registry.js";
 import { createServer } from "../src/index.js";
 
@@ -95,6 +96,25 @@ it("protects token reclaim and filters actual Socket.IO payloads after reconnect
   expect(lobby.expireSharedDeadline(lobby.game!, due)).toBe(true);
   await expect
     .poll(() => JSON.stringify(resumed.state.view?.game?.shared).includes("active"))
+    .toBe(true);
+  const team = (lobby.game!.shared as Session).teams[0]!;
+  const target = { teamId: team.id, moduleId: team.bomb!.modules[0]!.id };
+  expect(
+    (
+      await send(resumed.socket, "game:hostAction", {
+        type: "bomb:inspect",
+        payload: target,
+        commandId: "forged",
+      })
+    ).ok,
+  ).toBe(false);
+  await ok(host.socket, "game:hostAction", {
+    type: "bomb:inspect",
+    payload: target,
+    commandId: "inspect",
+  });
+  await expect
+    .poll(() => JSON.stringify(host.state.view?.game?.shared).includes("inspection"))
     .toBe(true);
   const publicPayload = JSON.stringify(projector.state.traffic);
   for (const secret of ["priority", "walls", "puzzle", "manual", players[0]!.playerToken])

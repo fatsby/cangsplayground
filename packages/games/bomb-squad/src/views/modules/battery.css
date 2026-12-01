@@ -1,0 +1,131 @@
+.bs-game {
+  .units {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .unit {
+    border-radius: 14px;
+    background: #0e1014;
+    border: 1px solid #2a2e36;
+    padding: 10px;
+    display: grid;
+    gap: 8px;
+  }
+  .unit h4 {
+    margin: 0;
+    font: 800 13px var(--mono);
+    letter-spacing: 0.08em;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .unit .ledrow {
+    display: flex;
+    gap: 6px;
+  }
+  .unit .ledrow i {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #1f2937;
+    border: 1px solid #000;
+    display: block;
+  }
+  .unit .ledrow i.on {
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(255, 191, 71, 0.7);
+  }
+  .sw {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 700 11px var(--mono);
+    color: var(--tx2);
+    border: 0;
+    background: none;
+    padding: 0;
+    min-height: 44px;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sw.drag .knob {
+    transition: none;
+  }
+  .sw.want .track {
+    border-style: dashed;
+    border-color: var(--accent);
+  }
+  .sw:disabled {
+    cursor: default;
+  }
+  .unit .ledrow {
+    align-items: center;
+  }
+  .unit .ledrow i.chg {
+    animation: ledpop 0.3s ease-out;
+  }
+  @keyframes ledpop {
+    0% {
+      transform: scale(0.4);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  .device.hap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 3px solid rgba(255, 191, 71, 0.6);
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 60;
+  }
+  .sw .track {
+    width: 58px;
+    height: 32px;
+    border-radius: 16px;
+    background: #2a2e36;
+    border: 1px solid #4b5563;
+    position: relative;
+  }
+  .sw .knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    transition: left 0.2s;
+  }
+  .sw.on .track {
+    background: #14532d;
+    border-color: var(--ok);
+  }
+  .sw.on .knob {
+    left: 29px;
+    background: #fff;
+  }
+
+  .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .chip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    border: 1px solid var(--edge);
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font: 700 12px var(--mono);
+    letter-spacing: 0.04em;
+    color: var(--tx);
+  }
+}

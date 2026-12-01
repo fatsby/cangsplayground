@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { startSession, sessionAction, settleSession, sessionDeadlines } from "../src/session";
 import { validateConfig } from "../src/config";
 import { projectSession } from "../src/session-view";
+import { inspectModule } from "../src/session";
 
 const config = validateConfig({}).data!;
 const groups = [
@@ -49,6 +50,13 @@ describe("session lifecycle", () => {
       else expect(payload).not.toContain(module.id);
     }
     const publicPayload = JSON.stringify(projectSession(session, { kind: "projector" }));
+    expect(projectSession(session, { kind: "projector" }).teams[0]).toMatchObject({
+      strikes: 0,
+      points: 0,
+      solved: 0,
+      total: 3,
+      rank: 1,
+    });
     for (const secret of ["priority", "walls", "puzzle", "manual"])
       expect(publicPayload).not.toContain(secret);
   });
@@ -175,5 +183,29 @@ describe("session lifecycle", () => {
         rng,
       ),
     ).toEqual(next);
+  });
+  it("exposes inspection only to the host and only for the selected instance", () => {
+    const active = settleSession(startSession(config, groups, 0), 15000, rng);
+    const chosen = active.teams[0]!.bomb!.modules[0]!;
+    const inspected = inspectModule(active, "a", chosen.id);
+    const host = JSON.stringify(projectSession(inspected, { kind: "host" }));
+    expect(host).toContain("inspection");
+    expect(host).toContain(chosen.id);
+    for (const other of [
+      { kind: "projector" } as const,
+      { kind: "player", playerId: "a1" } as const,
+    ])
+      expect(JSON.stringify(projectSession(inspected, other))).not.toContain("inspection");
+    expect(inspectModule(active, "a", "missing")).toEqual(active);
+  });
+  it("gives the fixed session deadline priority over a coincident reveal deadline", () => {
+    const durationConfig = { ...config, sessionMode: "duration" as const, sessionMinutes: 0.25 };
+    const initial = startSession(durationConfig, groups, 0);
+    const result = settleSession(initial, 15000, rng);
+    expect(result.ended).toBe(true);
+    expect(
+      result.teams.every((team) => team.phase === "finished" && team.outcome === "incomplete"),
+    ).toBe(true);
+    expect(settleSession(result, 15000, rng)).toEqual(result);
   });
 });

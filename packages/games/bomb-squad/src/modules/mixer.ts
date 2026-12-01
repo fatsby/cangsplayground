@@ -27,9 +27,13 @@ export function generateMixer(difficulty: Difficulty, rng: Rng): MixerState {
   return {
     vials: shuffled(colors, rng)
       .slice(0, count)
-      .map((color, i) => ({ id: String.fromCharCode(65 + i), color, inventory: 6 })),
+      .map((color, i) => ({
+        id: String.fromCharCode(65 + i),
+        color,
+        inventory: 80 + 10 * Math.min(7, Math.floor(rng() * 8)),
+      })),
     priority: shuffled(colors, rng),
-    units: 2,
+    units: 20,
     required: required!,
     solved: false,
   };
@@ -41,19 +45,22 @@ export function submitMixer(
   if (state.solved || !Array.isArray(draft) || !draft.length || draft.length > 20)
     return { status: "rejected", state };
   const consumed = new Map<string, number>();
+  let chamber = 0;
   for (const entry of draft) {
     if (
       !entry ||
       typeof entry !== "object" ||
       typeof entry.vialId !== "string" ||
       !Number.isInteger(entry.units) ||
-      entry.units <= 0
+      entry.units <= 0 ||
+      entry.units % 10 !== 0
     )
       return { status: "rejected", state };
     const vial = state.vials.find((item) => item.id === entry.vialId);
     if (!vial) return { status: "rejected", state };
     const total = (consumed.get(vial.id) ?? 0) + entry.units;
-    if (total > vial.inventory) return { status: "rejected", state };
+    chamber += entry.units;
+    if (total > vial.inventory || chamber > 150) return { status: "rejected", state };
     consumed.set(vial.id, total);
   }
   const ordered = [...state.vials].sort(

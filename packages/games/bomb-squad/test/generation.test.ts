@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { generateBomb } from "../src/modules/generation";
+import { generateWire, cutWire } from "../src/modules/wire";
+import { generateKeypad, pressKey } from "../src/modules/keypad";
+import { generateBattery, toggleBattery } from "../src/modules/battery";
+import { generateMixer, submitMixer } from "../src/modules/mixer";
 
 function rng(seed: number) {
   return () => {
@@ -40,4 +44,30 @@ describe("bomb generation", () => {
     expect(() => generateBomb(input, rng(0))).toThrow();
     expect(() => generateBomb({ ...input, pool: ["wire"], defuser: "stranger" }, rng(0))).toThrow();
   });
+});
+it("simulates each generated rule over many seeds and all difficulties", () => {
+  for (const difficulty of ["easy", "medium", "hard"] as const)
+    for (let seed = 0; seed < 100; seed++) {
+      let wire = generateWire(difficulty, rng(seed));
+      for (const strip of [...wire.strips]
+        .sort((a, b) => wire.priority.indexOf(a.color) - wire.priority.indexOf(b.color))
+        .slice(0, wire.required))
+        wire = cutWire(wire, strip.id).state;
+      expect(wire.solved).toBe(true);
+      let keypad = generateKeypad(difficulty, rng(seed));
+      for (const key of [...keypad.layout].sort(
+        (a, b) => keypad.priority.indexOf(a) - keypad.priority.indexOf(b),
+      ))
+        keypad = pressKey(keypad, key).state;
+      expect(keypad.solved).toBe(true);
+      let battery = generateBattery(difficulty, rng(seed));
+      for (const id of battery.steps) battery = toggleBattery(battery, id).state;
+      expect(battery.solved).toBe(true);
+      const mixer = generateMixer(difficulty, rng(seed));
+      const draft = [...mixer.vials]
+        .sort((a, b) => mixer.priority.indexOf(a.color) - mixer.priority.indexOf(b.color))
+        .slice(0, mixer.required)
+        .map((vial) => ({ vialId: vial.id, units: mixer.units }));
+      expect(submitMixer(mixer, draft).status).toBe("solved");
+    }
 });

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { configSchema, type Config } from "./config";
 import { projectSession } from "./session-view";
 import {
+  inspectModule,
   sessionAction,
   sessionDeadlines,
   settleSession,
@@ -55,6 +56,17 @@ const bombSquad: GameModule<Config, null, Session> = {
     return settleSession(shared, now, () => rng.next());
   },
   onSharedAction: ({ shared, action, actor, now, rng }) => {
+    if (actor.kind === "host" && action.type === "bomb:inspect") {
+      const parsed = z
+        .object({ teamId: z.string().min(1), moduleId: z.string().min(1) })
+        .strict()
+        .safeParse(action.payload);
+      if (!parsed.success) return null;
+      const result = inspectModule(shared, parsed.data.teamId, parsed.data.moduleId);
+      return result === shared ? null : result;
+    }
+    if (actor.kind === "host" && action.type === "bomb:inspect-close")
+      return shared.inspection ? { ...shared, inspection: null } : null;
     if (actor.kind !== "player") return null;
     let command: Parameters<typeof sessionAction>[2];
     if (action.type === "bomb:volunteer") {
@@ -77,6 +89,23 @@ const bombSquad: GameModule<Config, null, Session> = {
       if (!parsed.success) return null;
       command = { type: "next", ...parsed.data };
     } else return null;
+    const team = shared.teams.find((item) => item.roster.includes(actor.playerId));
+    if (team) {
+      const raw =
+        command.type === "module"
+          ? z
+              .object({ actionId: z.string().min(1).max(128), bombId: z.string().min(1) })
+              .passthrough()
+              .safeParse(command.payload)
+          : null;
+      const id =
+        command.type === "module" ? (raw?.success ? raw.data.actionId : null) : command.actionId;
+      const authorized =
+        command.type === "module"
+          ? team.defuser === actor.playerId && raw?.success && team.bomb?.id === raw.data.bombId
+          : command.attempt === team.attempt;
+      if (id && authorized && team.actionIds.includes(`${actor.playerId}:${id}`)) return shared;
+    }
     const result = sessionAction(shared, actor.playerId, command, now, () => rng.next());
     return result === shared ? null : result;
   },

@@ -64,7 +64,7 @@ const actionSchema = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("keypad"),
-      symbol: z.enum(["star", "moon", "triangle", "diamond", "spiral", "cross"]),
+      symbol: z.enum(["star", "moon", "tri", "diamond", "spade", "cross"]),
     })
     .strict(),
   z.object({ kind: z.literal("battery"), id: z.string().min(1) }).strict(),
