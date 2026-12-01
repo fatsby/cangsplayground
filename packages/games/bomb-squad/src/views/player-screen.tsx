@@ -15,6 +15,8 @@ import { ResultTransition } from "./result-transition";
 import { TeamSummary } from "./summary";
 import { GameAudio } from "./audio";
 import { timerCue } from "./timer-cues";
+import { useOnline } from "./use-online";
+import { prefersReducedMotion } from "./reduced-motion";
 
 export function PlayerSessionScreen({
   session,
@@ -26,6 +28,7 @@ export function PlayerSessionScreen({
   const [now, setNow] = useState(serverNow);
   const [pending, setPending] = useState(false);
   const [settings, setSettings] = useState(false);
+  const online = useOnline();
   // Final bomb: the result the player already read, so the summary can follow it locally.
   const [resultRead, setResultRead] = useState<string | null>(null);
   const lastActive = useRef<
@@ -189,11 +192,7 @@ export function PlayerSessionScreen({
         setPending(false);
       }
     };
-    const reduced =
-      preferences.motion === "reduce" ||
-      (preferences.motion === "system" &&
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const reduced = prefersReducedMotion(preferences.motion);
     lastActive.current = {
       bombId: team.bombId,
       role: "defuser",
@@ -222,6 +221,7 @@ export function PlayerSessionScreen({
           maxStrikes={team.maxStrikes}
           modules={team.modules as DefuserModule[]}
           pending={pending}
+          offline={!online}
           reducedMotion={reduced}
           onSettings={() => setSettings(true)}
           onAction={send}
@@ -281,6 +281,7 @@ export function PlayerSessionScreen({
           solved={team.solved}
           total={team.total}
           manuals={team.manuals as ExpertManual[]}
+          offline={!online}
           onSettings={() => setSettings(true)}
         />
         {settings && (
@@ -309,11 +310,7 @@ export function PlayerSessionScreen({
     seenTransition.current !== team.result.bombId
   ) {
     const capture = lastActive.current;
-    const reduced =
-      preferences.motion === "reduce" ||
-      (preferences.motion === "system" &&
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const reduced = prefersReducedMotion(preferences.motion);
     return (
       <ResultTransition
         reason={team.result.reason}
@@ -374,6 +371,11 @@ export function PlayerSessionScreen({
     );
   else if (team.phase === "reveal" && "role" in team && team.role && team.defuser) {
     const defuser = player(team.defuser);
+    const eligible = (team.volunteers ?? []).length ? (team.volunteers ?? []) : (team.roster ?? []);
+    const revealCandidates = eligible.flatMap((id) => {
+      const member = player(id);
+      return member ? [member] : [];
+    });
     if (defuser)
       content = (
         <RoleReveal
@@ -385,6 +387,10 @@ export function PlayerSessionScreen({
           duration={team.duration}
           maxStrikes={team.maxStrikes}
           seconds={seconds}
+          viewerId={me.playerId}
+          candidates={revealCandidates}
+          volunteers={team.volunteers ?? []}
+          reduced={prefersReducedMotion(preferences.motion)}
         />
       );
   } else if (
@@ -500,6 +506,19 @@ export function PlayerSessionScreen({
                 <span className={`diff ${team.difficulty}`}>{team.difficulty.toUpperCase()}</span>
               </>
             )}
+            <span className="hud-net">
+              {online ? (
+                <>
+                  <HudIcon name="wifi" />
+                  <span className="sr">Connected</span>
+                </>
+              ) : (
+                <>
+                  <HudIcon name="wifioff" />
+                  <span>OFFLINE</span>
+                </>
+              )}
+            </span>
           </div>
           <button
             className="hbtn"

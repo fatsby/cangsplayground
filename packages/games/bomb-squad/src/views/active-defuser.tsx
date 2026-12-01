@@ -41,6 +41,7 @@ export function ActiveDefuser({
   maxStrikes,
   modules,
   pending,
+  offline = false,
   reducedMotion,
   onSettings,
   onAction,
@@ -54,10 +55,13 @@ export function ActiveDefuser({
   maxStrikes: number;
   modules: DefuserModule[];
   pending: boolean;
+  /** Browser is offline: actions are held back instead of being sent into the void. */
+  offline?: boolean;
   reducedMotion: boolean;
   onSettings: () => void;
   onAction: (module: DefuserModule, input: unknown) => void;
 }) {
+  const blocked = pending || offline;
   const [selected, setSelected] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Pour[]>>({});
   const [feedback, setFeedback] = useState<{ id: string; kind: ModuleKind } | null>(null);
@@ -75,7 +79,7 @@ export function ActiveDefuser({
   const module = modules.find((item) => item.id === selected);
   const draftKey = module ? `${module.id}:${module.revision}` : "";
   const action = (input: unknown) => {
-    if (module && !pending) {
+    if (module && !blocked) {
       lastAction.current = { id: module.id, kind: module.kind };
       onAction(module, input);
     }
@@ -86,7 +90,7 @@ export function ActiveDefuser({
       <WireWorkspace
         state={module.puzzle as ReturnType<typeof projectWireDefuser>}
         revision={module.revision}
-        pending={pending}
+        pending={blocked}
         onCut={(id) => action({ kind: "wire", id })}
       />
     );
@@ -94,7 +98,7 @@ export function ActiveDefuser({
     workspace = (
       <KeypadWorkspace
         state={module.puzzle as ReturnType<typeof projectKeypadDefuser>}
-        pending={pending}
+        pending={blocked}
         reducedMotion={reducedMotion}
         onPress={(symbol) => action({ kind: "keypad", symbol })}
       />
@@ -103,7 +107,7 @@ export function ActiveDefuser({
     workspace = (
       <BatteryWorkspace
         state={module.puzzle as ReturnType<typeof projectBatteryDefuser>}
-        pending={pending}
+        pending={blocked}
         onToggle={(id) => action({ kind: "battery", id })}
       />
     );
@@ -111,7 +115,7 @@ export function ActiveDefuser({
     workspace = (
       <MazeWorkspace
         state={module.puzzle as ReturnType<typeof projectMazeDefuser>}
-        pending={pending}
+        pending={blocked}
         onMove={(direction) => action({ kind: "maze", direction })}
       />
     );
@@ -122,7 +126,7 @@ export function ActiveDefuser({
         draft={drafts[draftKey] ?? []}
         onDraftChange={(draft) => setDrafts((previous) => ({ ...previous, [draftKey]: draft }))}
         onSubmit={(draft) => action({ kind: "mixer", draft })}
-        pending={pending}
+        pending={blocked}
         reducedMotion={reducedMotion}
         rejected={feedback?.id === module.id && feedback.kind === "mixer"}
       />
@@ -138,6 +142,7 @@ export function ActiveDefuser({
         strikes={strikes}
         maxStrikes={maxStrikes}
         pending={pending}
+        offline={offline}
         bays={modules.map((item) => ({
           done: item.progress.solved,
           progress: item.progress.total ? (item.progress.completed ?? 0) / item.progress.total : 0,

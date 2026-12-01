@@ -42,6 +42,8 @@
   outline-offset: 2px;
 }
 .bs-game svg.ic {
+  /* Tailwind preflight makes every svg a block; icons must flow inline with their label. */
+  display: inline-block;
   width: 1.15em;
   height: 1.15em;
   fill: none;

@@ -25,6 +25,7 @@ export function ActiveExpert({
   solved,
   total,
   manuals,
+  offline = false,
   onSettings,
 }: {
   teamName: string;
@@ -37,6 +38,8 @@ export function ActiveExpert({
   solved: number;
   total: number;
   manuals: ExpertManual[];
+  /** The browser is offline; the bomb timer keeps running on the server. */
+  offline?: boolean;
   onSettings: () => void;
 }) {
   const [selected, setSelected] = useState<string | null>(() =>
@@ -55,6 +58,7 @@ export function ActiveExpert({
         maxStrikes={maxStrikes}
         bays={Array.from({ length: total }, (_, i) => ({ done: i < solved }))}
         onSettings={onSettings}
+        offline={offline}
         expert
         onBack={active && manuals.length > 1 ? () => setSelected(null) : undefined}
         backLabel="Back to manual library"

@@ -42,36 +42,36 @@
     width: 54px;
     height: 54px;
   }
-  .ring {
+  .count-ring {
     width: 150px;
     height: 150px;
     position: relative;
     display: grid;
     place-items: center;
   }
-  .ring svg {
+  .count-ring svg {
     position: absolute;
     inset: 0;
     transform: rotate(-90deg);
   }
-  .ring .rn {
+  .count-ring .rn {
     font: 900 44px var(--mono);
   }
-  .ring .rl {
+  .count-ring .rl {
     position: absolute;
     bottom: 34px;
     font: 700 10px var(--mono);
     letter-spacing: 0.14em;
     color: var(--tx2);
   }
-  .ring circle {
+  .count-ring circle {
     fill: none;
     stroke-width: 10;
   }
-  .ring .trk {
+  .count-ring .trk {
     stroke: #2a2e36;
   }
-  .ring .val {
+  .count-ring .val {
     stroke: var(--accent);
     stroke-linecap: round;
     transition: stroke-dashoffset 0.9s linear;

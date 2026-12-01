@@ -393,3 +393,10 @@
     width: 1.2em;
   }
 }
+
+.bs-game .hud-net {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
