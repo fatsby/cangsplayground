@@ -1,4 +1,5 @@
 import { HudIcon } from "./icons";
+import { useEffect, useRef } from "react";
 import "./base.css";
 import "./hud.css";
 import "./settings.css";
@@ -58,6 +59,45 @@ export function SettingsSheet({
   onClose: () => void;
   audioReady?: boolean;
 }) {
+  const dialog = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusable = () => [
+      ...(dialog.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ) ?? []),
+    ];
+    focusable()[0]?.focus();
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable(),
+        first = items[0],
+        last = items.at(-1);
+      if (!first || !last) return;
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || !dialog.current?.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", keydown);
+    return () => {
+      document.removeEventListener("keydown", keydown);
+      previous?.focus();
+    };
+  }, []);
   return (
     <div className="bs-game">
       <div
@@ -66,9 +106,16 @@ export function SettingsSheet({
           if (event.target === event.currentTarget) onClose();
         }}
       >
-        <div className="settings" role="dialog" aria-modal="true" aria-label="Settings">
+        <div
+          ref={dialog}
+          className="settings"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Settings"
+        >
           <h2>
-            <HudIcon name="gear" />{"\u00a0"} SETTINGS
+            <HudIcon name="gear" />
+            {"\u00a0"} SETTINGS
             <button className="hbtn" onClick={onClose} aria-label="Close settings">
               <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />

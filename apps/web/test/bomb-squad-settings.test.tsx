@@ -41,3 +41,34 @@ it("persists personal preferences and safely handles malformed saved data", () =
   localStorage.setItem("bomb-squad-preferences", "{bad");
   expect(loadPreferences(localStorage)).toEqual(defaultPreferences);
 });
+
+it("moves focus into settings, traps keyboard focus and restores it on close", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const opener = document.createElement("button");
+  document.body.append(opener);
+  opener.focus();
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const close = vi.fn();
+  await act(async () =>
+    root.render(<SettingsSheet value={defaultPreferences} onChange={() => {}} onClose={close} />),
+  );
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Close settings");
+  const event = new KeyboardEvent("keydown", {
+    key: "Tab",
+    shiftKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+  document.activeElement!.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(true);
+  expect(document.activeElement?.getAttribute("type")).toBe("range");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  expect(close).toHaveBeenCalledOnce();
+  await act(async () => root.unmount());
+  expect(document.activeElement).toBe(opener);
+  container.remove();
+  opener.remove();
+  Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+});
