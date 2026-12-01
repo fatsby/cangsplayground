@@ -47,6 +47,27 @@ const command = {
   input: { kind: "maze", direction: "right" },
 };
 describe("action authorization and replay", () => {
+  it("keeps action IDs idempotent throughout a bomb even after more than 200 moves", () => {
+    const initial = structuredClone(session);
+    const puzzle = initial.teams[0]!.modules[0]!.puzzle;
+    if (puzzle.kind !== "maze") throw new Error("Expected a Maze");
+    puzzle.state.walls = [];
+    let current = initial;
+    for (let i = 0; i < 202; i++) {
+      current = act(
+        current,
+        "def",
+        {
+          ...command,
+          actionId: `move-${i}`,
+          input: { kind: "maze", direction: i % 2 ? "left" : "right" },
+        },
+        100,
+      );
+    }
+    expect(current.teams[0]!.actionIds).toHaveLength(202);
+    expect(act(current, "def", { ...command, actionId: "move-0" }, 101)).toBe(current);
+  });
   it("strikes once for a wrong authorized move and ignores replay", () => {
     const wrong = act(session, "def", command, 100);
     expect(wrong.teams[0]?.strikes).toBe(1);

@@ -122,7 +122,7 @@ export function setTeamPaused(
         at: now,
         actionId,
       },
-    ].slice(-200),
+    ],
   };
 }
 export function inspectModule(session: Session, teamId: string, moduleId: string): Session {
@@ -160,9 +160,7 @@ export function forceNext(
   if (next === session) return session;
   return {
     ...next,
-    audit: [...next.audit, { action: "force-next" as const, teamId, at: now, actionId }].slice(
-      -200,
-    ),
+    audit: [...next.audit, { action: "force-next" as const, teamId, at: now, actionId }],
   };
 }
 export function sessionDeadlines(session: Session) {
@@ -218,7 +216,7 @@ export function sessionAction(
       volunteers: [],
       outcome: null,
       strikes: 0,
-      actionIds: [...team.actionIds, `${actor}:${action.actionId}`].slice(-200),
+      actionIds: [...team.actionIds, `${actor}:${action.actionId}`],
     };
     return { ...session, teams };
   }
@@ -283,7 +281,7 @@ export function sessionAction(
   teams[index] = {
     ...team,
     volunteers,
-    actionIds: [...team.actionIds, `${actor}:${action.actionId}`].slice(-200),
+    actionIds: [...team.actionIds, `${actor}:${action.actionId}`],
   };
   return { ...session, teams };
 }

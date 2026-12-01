@@ -109,7 +109,7 @@ export function act(
     modules,
     strikes,
     phase,
-    actionIds: [...team.actionIds, `${actor}:${command.actionId}`].slice(-200),
+    actionIds: [...team.actionIds, `${actor}:${command.actionId}`],
   };
   return { ...session, teams };
 }

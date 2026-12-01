@@ -78,6 +78,13 @@ describe("session lifecycle", () => {
     expect(resumed.teams[0]).toMatchObject({ deadline: 475000, pausedRemaining: null });
     expect(setTeamPaused(resumed, "a", true, "pause1", 126000)).toBe(resumed);
   });
+  it("rejects a replayed host pause even after more than 200 later interventions", () => {
+    let state = settleSession(startSession(config, groups, 0), 15000, rng);
+    for (let i = 0; i < 202; i++)
+      state = setTeamPaused(state, "a", i % 2 === 0, `host-${i}`, 15001 + i);
+    expect(state.audit).toHaveLength(202);
+    expect(setTeamPaused(state, "a", true, "host-0", 15300)).toBe(state);
+  });
   it("progresses two teams independently and keeps secrets hidden before active play", () => {
     let session = startSession(config, groups, 0);
     session = sessionAction(
