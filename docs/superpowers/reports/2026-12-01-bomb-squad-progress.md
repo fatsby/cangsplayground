@@ -22,6 +22,8 @@ A second isolated three-client lobby exercised active-team pause: the host pause
 
 A third real lobby used a fixed one-bomb session and a Wire-only module pool. Three isolated clients received one Defuser and two Experts, used their assigned manuals to solve three separate Wire instances with zero strikes, and reached a server-scored final team summary of 181 points; the projector showed one bomb defused, three modules solved and three players. That pass revealed a selection leaking between same-type modules, which was subsequently fixed with a component regression test. This validates one success path, not the remaining module combinations or full playtest matrix.
 
+An additional 15 automated lobby playthroughs cover each of the five module types at three seeds. The solver reads the host's public role assignment and combines only the Defuser projection with the assigned Expert's manual, submits through the actual lobby game-action entry point, and checks zero strikes, one finalized defusal and the expected score. These tests do not exercise real browser input, timing, mixed pools, or people communicating.
+
 ## Remaining release gates
 
 - Obtain the owner decisions already requested for incomplete scoring, numeric host bounds, variant family count, nested pause, replacement knowledge leakage, override duration, waiting/admission and restart recovery. Proposed values have not been approved.
