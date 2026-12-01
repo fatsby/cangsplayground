@@ -3,6 +3,16 @@ import { generateWire, cutWire, projectWireDefuser, projectWireExpert } from "..
 
 const rng = () => 0.4;
 describe("fictional wire puzzle", () => {
+  it("enforces each declared priority and tie-break rule without sending it to the Defuser", () => {
+    const initial = generateWire("easy", () => 0);
+    const strips = [{ id: "1", color: "red", cut: false }, { id: "2", color: "blue", cut: false }, { id: "3", color: "red", cut: false }] as const;
+    for (const [variant, correct] of [["first", "1"], ["last", "2"], ["bottom", "3"]] as const) {
+      const puzzle = { ...initial, strips: strips.map(strip => ({ ...strip })), priority: ["red", "blue", "green", "yellow", "white"] as typeof initial.priority, variant };
+      expect(cutWire(puzzle, correct).status).toBe("correct");
+      expect(projectWireExpert(puzzle).rule).toContain(variant === "last" ? "lowest-priority" : "highest-priority");
+      expect(projectWireDefuser(puzzle)).not.toHaveProperty("variant");
+    }
+  });
   it("generates labeled strips and a manual whose priority determines each required cut", () => {
     for (const [difficulty, count, steps] of [
       ["easy", 4, 2],

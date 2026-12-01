@@ -49,8 +49,11 @@ it("simulates each generated rule over many seeds and all difficulties", () => {
   for (const difficulty of ["easy", "medium", "hard"] as const)
     for (let seed = 0; seed < 100; seed++) {
       let wire = generateWire(difficulty, rng(seed));
-      for (const strip of [...wire.strips]
-        .sort((a, b) => wire.priority.indexOf(a.color) - wire.priority.indexOf(b.color))
+      for (const { strip } of wire.strips.map((strip, index) => ({ strip, index }))
+        .sort((a, b) => {
+          const diff = wire.priority.indexOf(a.strip.color) - wire.priority.indexOf(b.strip.color);
+          return (wire.variant === "last" ? -diff : diff) || (wire.variant === "bottom" ? b.index - a.index : a.index - b.index);
+        })
         .slice(0, wire.required))
         wire = cutWire(wire, strip.id).state;
       expect(wire.solved).toBe(true);

@@ -7,6 +7,7 @@ export interface WireState {
   strips: { id: string; color: WireColor; cut: boolean }[];
   priority: WireColor[];
   required: number;
+  variant: "first" | "last" | "bottom";
   solved: boolean;
 }
 function shuffle<T>(items: readonly T[], rng: Rng): T[] {
@@ -20,6 +21,8 @@ function shuffle<T>(items: readonly T[], rng: Rng): T[] {
 export function generateWire(difficulty: Difficulty, rng: Rng): WireState {
   const [count, required] = { easy: [4, 2], medium: [5, 3], hard: [6, 4] }[difficulty]!;
   const choices: WireColor[] = shuffle(colors, rng);
+  const roll = rng();
+  const variant = roll < .5 ? "first" : roll < .75 ? "last" : "bottom";
   if (count! > choices.length)
     choices.push(choices[Math.min(choices.length - 1, Math.floor(rng() * choices.length))]!);
   return {
@@ -28,6 +31,7 @@ export function generateWire(difficulty: Difficulty, rng: Rng): WireState {
       .map((color, i) => ({ id: String(i + 1), color, cut: false })),
     priority: shuffle(colors, rng),
     required: required!,
+    variant,
     solved: false,
   };
 }
@@ -38,8 +42,12 @@ export function cutWire(
   const strip = state.strips.find((item) => item.id === id);
   if (!strip || strip.cut || state.solved) return { status: "rejected", state };
   const next = state.strips
-    .filter((item) => !item.cut)
-    .sort((a, b) => state.priority.indexOf(a.color) - state.priority.indexOf(b.color))[0];
+    .map((strip, index) => ({ strip, index }))
+    .filter(({ strip }) => !strip.cut)
+    .sort((a, b) => {
+      const difference = state.priority.indexOf(a.strip.color) - state.priority.indexOf(b.strip.color);
+      return (state.variant === "last" ? -difference : difference) || (state.variant === "bottom" ? b.index - a.index : a.index - b.index);
+    })[0]?.strip;
   if (next?.id !== id) return { status: "wrong", state };
   const strips = state.strips.map((item) => (item.id === id ? { ...item, cut: true } : item));
   const solved = strips.filter((item) => item.cut).length === state.required;
@@ -55,7 +63,7 @@ export function projectWireDefuser(state: WireState) {
 export function projectWireExpert(state: WireState) {
   return {
     priority: [...state.priority],
-    rule: "Cut the highest-priority remaining color each time; if colors match, choose the uppermost strip.",
+    rule: `Cut the ${state.variant === "last" ? "lowest-priority" : "highest-priority"} remaining color each time; if colors match, choose the ${state.variant === "bottom" ? "bottommost" : "uppermost"} strip.`,
     required: state.required,
   };
 }
