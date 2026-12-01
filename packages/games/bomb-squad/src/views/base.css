@@ -41,7 +41,7 @@
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
-.bs-game svg.ic {
+:where(.bs-game) svg.ic {
   /* Tailwind preflight makes every svg a block; icons must flow inline with their label. */
   display: inline-block;
   width: 1.15em;
@@ -53,6 +53,10 @@
   stroke-linejoin: round;
   vertical-align: -0.18em;
   flex: none;
+}
+.bs-game svg.ic.fill {
+  fill: currentColor;
+  stroke: none;
 }
 .bs-game .sr {
   position: absolute !important;
