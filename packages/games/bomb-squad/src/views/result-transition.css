@@ -195,12 +195,6 @@
       0 0 30px rgba(34, 197, 94, 0.35);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .bs-transition * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
 
 
 

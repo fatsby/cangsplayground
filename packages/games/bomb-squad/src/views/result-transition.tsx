@@ -37,7 +37,7 @@ export function ResultTransition({
   const success = reason === "defused";
   return (
     <div
-      className={`bs-game bs-transition ${reduced ? "rm" : ""} ${success ? "fx-ok" : "fx-arm"} ${stage === "impact" ? "fx-boom fx-quake" : ""} ${stage === "scorch" || (!success && stage === "stamp") ? "fx-scorch" : ""} ${stage === "stamp" ? "fx-end" : ""}`}
+      className={`bs-game bs-transition ${reduced ? "rm bs-reduced" : ""} ${success ? "fx-ok" : "fx-arm"} ${stage === "impact" ? "fx-boom fx-quake" : ""} ${stage === "scorch" || (!success && stage === "stamp") ? "fx-scorch" : ""} ${stage === "stamp" ? "fx-end" : ""}`}
     >
       <div inert>{children}</div>
       <div className="fx-layer" aria-live="assertive">

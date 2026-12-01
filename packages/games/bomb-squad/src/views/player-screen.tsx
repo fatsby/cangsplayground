@@ -55,6 +55,11 @@ export function PlayerSessionScreen({
       return defaultPreferences;
     }
   });
+  const reduced =
+    preferences.motion === "reduce" ||
+    (preferences.motion === "system" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const audio = useRef<GameAudio | null>(null);
   const previousClock = useRef<{ bomb: string; seconds: number } | null>(null);
   const previousProgress = useRef<{
@@ -192,11 +197,6 @@ export function PlayerSessionScreen({
         setPending(false);
       }
     };
-    const reduced =
-      preferences.motion === "reduce" ||
-      (preferences.motion === "system" &&
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     lastActive.current = {
       bombId: team.bombId,
       role: "defuser",
@@ -215,7 +215,7 @@ export function PlayerSessionScreen({
       },
     };
     return (
-      <div className="bs-game">
+      <div className={`bs-game${reduced ? " bs-reduced" : ""}`}>
         <ActiveDefuser
           teamName={group?.name ?? team.id}
           attempt={team.attempt}
@@ -275,7 +275,7 @@ export function PlayerSessionScreen({
       },
     };
     return (
-      <div className="bs-game">
+      <div className={`bs-game${reduced ? " bs-reduced" : ""}`}>
         <ActiveExpert
           teamName={group?.name ?? team.id}
           attempt={team.attempt}
@@ -316,11 +316,6 @@ export function PlayerSessionScreen({
     seenTransition.current !== team.result.bombId
   ) {
     const capture = lastActive.current;
-    const reduced =
-      preferences.motion === "reduce" ||
-      (preferences.motion === "system" &&
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     return (
       <ResultTransition
         reason={team.result.reason}
@@ -456,7 +451,7 @@ export function PlayerSessionScreen({
     );
   }
   return (
-    <div className="bs-game">
+    <div className={`bs-game${reduced ? " bs-reduced" : ""}`}>
       <div className="hud t-ok">
         <div className="hud-top" style={{ paddingBottom: 10 }}>
           <span

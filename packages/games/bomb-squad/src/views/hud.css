@@ -352,16 +352,6 @@
   }
 
 }
-@media (prefers-reduced-motion: reduce) {
-  .bs-game .spark::after,
-  .bs-game .t-crit .led {
-    animation: none;
-  }
-  .bs-game .fuse-left,
-  .bs-game .spark {
-    transition: none;
-  }
-}
 
 
 

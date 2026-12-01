@@ -13,6 +13,47 @@ import {
 } from "../../../packages/games/bomb-squad/src/session";
 import { projectSession } from "../../../packages/games/bomb-squad/src/session-view";
 
+it("honors explicit motion preferences and otherwise follows the system setting", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const original = window.matchMedia;
+  window.matchMedia = vi.fn().mockReturnValue({ matches: true });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  const state = startSession(validateConfig({}).data!, [{ id: "g", roster: ["a", "b", "c"] }], 0);
+  const props = {
+    session: { shared: projectSession(state, { kind: "player", playerId: "a" }) },
+    lobby: { players: [], groups: [] },
+    me: { playerId: "a", name: "a", groupId: "g" },
+    serverNow: () => 0,
+  } as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
+  localStorage.removeItem("bomb-squad-preferences");
+  await act(async () => root.render(<PlayerSessionScreen {...props} />));
+  expect(el.querySelector(".bs-reduced")).toBeTruthy();
+  await act(async () => root.unmount());
+  localStorage.setItem(
+    "bomb-squad-preferences",
+    JSON.stringify({ sfx: false, timerAudio: false, haptics: true, volume: 50, motion: "full" }),
+  );
+  const second = createRoot(el);
+  await act(async () => second.render(<PlayerSessionScreen {...props} />));
+  expect(el.querySelector(".bs-reduced")).toBeNull();
+  await act(async () => second.unmount());
+  window.matchMedia = vi.fn().mockReturnValue({ matches: false });
+  localStorage.setItem(
+    "bomb-squad-preferences",
+    JSON.stringify({ sfx: false, timerAudio: false, haptics: true, volume: 50, motion: "reduce" }),
+  );
+  const third = createRoot(el);
+  await act(async () => third.render(<PlayerSessionScreen {...props} />));
+  expect(el.querySelector(".bs-reduced")).toBeTruthy();
+  await act(async () => third.unmount());
+  el.remove();
+  localStorage.removeItem("bomb-squad-preferences");
+  window.matchMedia = original;
+  Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+});
+
 it("freezes volunteer controls during a team pause", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const el = document.createElement("div");
