@@ -168,17 +168,19 @@
     animation: stamp 0.35s ease-out;
   }
 
+  /* Pinned to the viewport above the module dock: the bomb is taller than the screen, so an
+     absolutely placed button would sit below the fold where a touch user could not reach it. */
   .fx-skip {
-    position: absolute;
+    position: fixed;
     right: 12px;
-    bottom: 12px;
+    bottom: 88px;
     z-index: 16;
     pointer-events: auto;
     border: 1px solid #475569;
     background: rgba(15, 23, 42, 0.9);
     color: #e2e8f0;
     border-radius: 10px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 12px;
     font: 700 12px var(--mono);
     letter-spacing: 0.08em;
