@@ -27,4 +27,5 @@ it("shows accessible timer and gauges while changing severity without changing t
   expect(critical.querySelectorAll(".seg")).toHaveLength(30);
   expect(critical.querySelector('[aria-label="Strikes 1 of 3"]')).toBeTruthy();
   expect(critical.querySelector('[aria-label="Solved 1 of 2 modules"]')).toBeTruthy();
+  expect(renderToStaticMarkup(<BombHud {...props} seconds={100} pending onSettings={() => {}} />)).toContain("VALIDATING");
 });

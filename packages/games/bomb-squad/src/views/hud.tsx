@@ -34,6 +34,7 @@ export interface HudProps {
   maxStrikes: number;
   bays: { done: boolean; progress?: number }[];
   paused?: "team" | "global";
+  pending?: boolean;
   onSettings: () => void;
   onBack?: () => void;
   backLabel?: string;
@@ -184,6 +185,7 @@ export function BombHud(props: HudProps) {
             TIMER FROZEN
           </div>
         )}
+        {props.pending && <div className="hud-pending" role="status"><span className="dots">VALIDATING</span></div>}
       </div>
     </div>
   );
