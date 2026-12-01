@@ -34,7 +34,12 @@ export class GameAudio {
   unlock(prefs: Preferences) {
     if (!prefs.sfx && !prefs.timerAudio) return;
     try {
-      this.context ??= new AudioContext();
+      const AudioConstructor =
+        globalThis.AudioContext ??
+        (globalThis as typeof globalThis & { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioConstructor) return;
+      this.context ??= new AudioConstructor();
       if (this.context.state === "suspended") void this.context.resume().catch(() => {});
     } catch {
       this.context = null;

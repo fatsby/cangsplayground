@@ -412,6 +412,7 @@ it("shows the on-case timeout transition only when this client observed the acti
     ),
   );
   expect(el.textContent).toContain("TIME UP");
+  expect(el.querySelector(".bs-haptic")).toBeTruthy();
   expect(el.querySelector(".case")).toBeTruthy();
   await act(async () =>
     [...el.querySelectorAll("button")]

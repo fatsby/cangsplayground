@@ -29,6 +29,12 @@ export function PlayerSessionScreen({
   const [now, setNow] = useState(serverNow);
   const [pending, setPending] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [pulse, setPulse] = useState(0);
+  useEffect(() => {
+    if (!pulse) return;
+    const timer = window.setTimeout(() => setPulse(0), 180);
+    return () => window.clearTimeout(timer);
+  }, [pulse]);
   const lastActive = useRef<
     | (
         | {
@@ -124,6 +130,7 @@ export function PlayerSessionScreen({
         : [];
     const vibrate = (pattern: number | number[]) => {
       if (preferences.haptics) {
+        setPulse((value) => value + 1);
         try {
           navigator.vibrate?.(pattern);
         } catch {
@@ -142,10 +149,10 @@ export function PlayerSessionScreen({
         )
           audio.current?.play("exploded", preferences, true);
         vibrate(team.outcome === "defused" ? 80 : [200, 100, 300]);
-      } else if (team.strikes > previous.strikes) {
+      } else if (team.strikes > previous.strikes && "role" in team && team.role === "defuser") {
         audio.current?.play("wrong", preferences);
         vibrate([40, 60, 40]);
-      } else if (team.solved > previous.solved) {
+      } else if (team.solved > previous.solved && "role" in team && team.role === "defuser") {
         audio.current?.play("solved", preferences);
         vibrate(80);
       } else {
@@ -234,7 +241,7 @@ export function PlayerSessionScreen({
           }
         : null;
     return (
-      <div className={`bs-game${reduced ? " bs-reduced" : ""}`}>
+      <div className={`bs-game${reduced ? " bs-reduced" : ""}${pulse ? " bs-haptic" : ""}`}>
         <ActiveDefuser
           teamName={group?.name ?? team.id}
           attempt={team.attempt}
@@ -299,7 +306,7 @@ export function PlayerSessionScreen({
           }
         : null;
     return (
-      <div className={`bs-game${reduced ? " bs-reduced" : ""}`}>
+      <div className={`bs-game${reduced ? " bs-reduced" : ""}${pulse ? " bs-haptic" : ""}`}>
         <ActiveExpert
           teamName={group?.name ?? team.id}
           attempt={team.attempt}
@@ -347,6 +354,7 @@ export function PlayerSessionScreen({
         reason={team.result.reason}
         maxStrikes={team.maxStrikes}
         reduced={reduced}
+        haptic={pulse > 0}
         onDone={finishTransition}
       >
         {capture.role === "defuser" ? (
@@ -369,7 +377,7 @@ export function PlayerSessionScreen({
     );
   }
   let content = null;
-  if (!team) content = <WaitingPhase />;
+  if (!team) content = <WaitingPhase connected={connection === "online"} />;
   else if (
     team.phase === "waiting" &&
     "roster" in team &&
@@ -477,7 +485,7 @@ export function PlayerSessionScreen({
     );
   }
   return (
-    <div className={`bs-game${reduced ? " bs-reduced" : ""}`}>
+    <div className={`bs-game${reduced ? " bs-reduced" : ""}${pulse ? " bs-haptic" : ""}`}>
       <div className="hud t-ok">
         <div className="hud-top" style={{ paddingBottom: 10 }}>
           <span

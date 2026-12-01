@@ -47,6 +47,14 @@
   animation: none !important;
   transition: none !important;
 }
+.bs-game.bs-haptic::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  border: 3px solid rgba(255, 191, 71, .6);
+  pointer-events: none;
+  z-index: 60;
+}
 .bs-game svg.ic {
   width: 1.15em;
   height: 1.15em;
