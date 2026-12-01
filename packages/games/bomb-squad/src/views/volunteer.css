@@ -1,0 +1,224 @@
+.bs-game {
+  & svg.ic {
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -0.18em;
+    flex: none;
+  }
+  .phase {
+    padding: 18px 16px 22px;
+    display: grid;
+    gap: 16px;
+    justify-items: center;
+    text-align: center;
+  }
+  .phase h2 {
+    margin: 0;
+    font: 900 24px/1.1 var(--mono);
+    letter-spacing: 0.08em;
+  }
+  .phase .sub {
+    margin: 0;
+    color: var(--tx2);
+    font-size: 14px;
+    max-width: 30ch;
+  }
+  .emblem {
+    width: 110px;
+    height: 110px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #0e1014;
+    border: 2px solid var(--edge);
+    position: relative;
+  }
+  .emblem svg {
+    width: 54px;
+    height: 54px;
+  }
+  .ring {
+    width: 150px;
+    height: 150px;
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .ring svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+  .ring .rn {
+    font: 900 44px var(--mono);
+  }
+  .ring .rl {
+    position: absolute;
+    bottom: 34px;
+    font: 700 10px var(--mono);
+    letter-spacing: 0.14em;
+    color: var(--tx2);
+  }
+  .ring circle {
+    fill: none;
+    stroke-width: 10;
+  }
+  .ring .trk {
+    stroke: #2a2e36;
+  }
+  .ring .val {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.9s linear;
+  }
+  .roster {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .ava {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    font: 700 12px var(--mono);
+    color: var(--tx2);
+    max-width: 72px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .ava .face {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #2a2f38;
+    border: 3px solid #4b5563;
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+  .ava .face .pav {
+    --av: 100%;
+    width: 100%;
+    height: 100%;
+  }
+  .ava.vol .face {
+    border-color: var(--accent);
+    background: #3a2f14;
+  }
+  .ava .hand {
+    position: absolute;
+    right: -6px;
+    top: -6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+  }
+  .ava .hand svg {
+    width: 14px;
+    height: 14px;
+  }
+  .ava.hl .face {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .ava.me b {
+    color: var(--tx);
+  }
+  .headcount {
+    display: flex;
+    gap: 6px;
+  }
+  .headcount i {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px dashed #64748b;
+    display: block;
+  }
+  .headcount i.f {
+    background: var(--accent);
+    border: 2px solid var(--accent);
+  }
+  .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .chip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    border: 1px solid var(--edge);
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font: 700 12px var(--mono);
+    letter-spacing: 0.04em;
+    color: var(--tx);
+  }
+  .rolecard {
+    width: 100%;
+    max-width: 320px;
+    border-radius: 20px;
+    padding: 20px 16px;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    background: linear-gradient(160deg, #2a2f38, #16191f);
+    border: 2px solid var(--accent);
+  }
+  .rolecard.exp {
+    background: var(--paper);
+    color: var(--ink);
+    border-color: #cbd5e1;
+  }
+  .rolecard .rname {
+    font: 900 30px var(--mono);
+    letter-spacing: 0.12em;
+  }
+  .rolecard svg.big {
+    width: 56px;
+    height: 56px;
+  }
+  .roulette {
+    font: 900 22px var(--mono);
+    letter-spacing: 0.1em;
+    min-height: 30px;
+    color: var(--accent);
+  }
+  .pbtn {
+    min-height: 52px;
+    border-radius: 14px;
+    border: 0;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: 800 15px var(--mono);
+    letter-spacing: 0.08em;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 0 #a16207;
+    width: 100%;
+  }
+
+  .sr {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

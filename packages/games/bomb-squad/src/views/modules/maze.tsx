@@ -1,6 +1,7 @@
 import { useId, type KeyboardEvent } from "react";
 import type { Direction, projectMazeDefuser } from "../../modules/maze";
 import "./maze.css";
+import "../base.css";
 
 type MazeView = ReturnType<typeof projectMazeDefuser>;
 export function MazeWorkspace({

@@ -1,0 +1,84 @@
+import type { GameModule } from "@cangsplayground/core";
+import { z } from "zod";
+import { configSchema, type Config } from "./config";
+import { projectSession } from "./session-view";
+import {
+  sessionAction,
+  sessionDeadlines,
+  settleSession,
+  startSession,
+  type Session,
+} from "./session";
+
+/** Adapter is intentionally not registered until the complete game is ready. */
+const bombSquad: GameModule<Config, null, Session> = {
+  id: "bomb-squad",
+  name: "Bomb Squad",
+  description: "Work together on fictional puzzles.",
+  minPlayersPerGroup: 2,
+  maxPlayersPerGroup: 8,
+  recommended: "3–5 per team",
+  allowUngroupedSharedActions: true,
+  requireTokenReclaim: true,
+  configSchema,
+  defaultConfig: configSchema.parse({}),
+  configFields: [],
+  turnDurationMs: () => null,
+  unsupportedControls: ["pause", "resume", "skip", "extend", "endRound", "reveal", "nextRound"],
+  prepare: () => null,
+  prepareShared: ({ config, groups, now }) =>
+    startSession(
+      config,
+      groups.map((group) => ({ id: group.groupId, roster: group.playerIds })),
+      now,
+    ),
+  publicInfo: () => ({}),
+  viewFor: () => null,
+  sharedViewFor: ({ shared, viewer }) => projectSession(shared, viewer),
+  sharedDeadlines: ({ shared }) => sessionDeadlines(shared),
+  onSharedUngroupedPlayerJoined: ({ shared, playerId }) =>
+    shared.waiting.includes(playerId)
+      ? shared
+      : { ...shared, waiting: [...shared.waiting, playerId] },
+  onSharedPlayerLeft: ({ shared, playerId }) => ({
+    ...shared,
+    waiting: shared.waiting.filter((id) => id !== playerId),
+  }),
+  onSharedDeadline: ({ shared, deadline, now, rng }) => {
+    if (
+      !sessionDeadlines(shared).some(
+        (item) =>
+          item.key === deadline.key && item.endsAt === deadline.endsAt && item.endsAt <= now,
+      )
+    )
+      return null;
+    return settleSession(shared, now, () => rng.next());
+  },
+  onSharedAction: ({ shared, action, actor, now, rng }) => {
+    if (actor.kind !== "player") return null;
+    let command: Parameters<typeof sessionAction>[2];
+    if (action.type === "bomb:volunteer") {
+      const parsed = z
+        .object({
+          actionId: z.string().min(1).max(128),
+          attempt: z.number().int().nonnegative(),
+          willing: z.boolean(),
+        })
+        .strict()
+        .safeParse(action.payload);
+      if (!parsed.success) return null;
+      command = { type: "volunteer", ...parsed.data };
+    } else if (action.type === "bomb:module") command = { type: "module", payload: action.payload };
+    else if (action.type === "bomb:next") {
+      const parsed = z
+        .object({ actionId: z.string().min(1).max(128), attempt: z.number().int().positive() })
+        .strict()
+        .safeParse(action.payload);
+      if (!parsed.success) return null;
+      command = { type: "next", ...parsed.data };
+    } else return null;
+    const result = sessionAction(shared, actor.playerId, command, now, () => rng.next());
+    return result === shared ? null : result;
+  },
+};
+export default bombSquad;

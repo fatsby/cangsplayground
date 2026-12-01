@@ -18,6 +18,7 @@ describe("maze generation", () => {
         const maze = generateMaze(difficulty, seeded(seed));
         expect(maze.width).toBe(size);
         expect(maze.height).toBe(size);
+        expect(maze.forbiddenCells.length).toBeGreaterThan(0);
         expect(shortestMazePath(maze)).toBeGreaterThanOrEqual(min);
         expect(shortestMazePath(maze)).toBeLessThanOrEqual(max);
         expect(generateMaze(difficulty, seeded(seed))).toEqual(maze);

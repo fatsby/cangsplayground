@@ -121,7 +121,17 @@ export function generateMaze(difficulty: Difficulty, rng: Rng): MazeState {
     }
     if (candidates.length) {
       const [position, goal] = candidates[randomIndex(candidates.length)]!;
-      return { ...state, position, goal, trail: [position] };
+      const candidate = { ...state, position, goal, trail: [position] };
+      const safeObstacles = points.filter((point) => {
+        if (key(point) === key(position) || key(point) === key(goal)) return false;
+        const distance = shortestMazePath({ ...candidate, forbiddenCells: [key(point)] });
+        return distance !== null && distance >= min! && distance <= max!;
+      });
+      if (safeObstacles.length)
+        return {
+          ...candidate,
+          forbiddenCells: [key(safeObstacles[randomIndex(safeObstacles.length)]!)],
+        };
     }
   }
   throw new Error("Unable to generate a valid maze");

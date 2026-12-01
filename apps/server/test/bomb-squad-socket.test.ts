@@ -1,0 +1,102 @@
+import { afterEach, expect, it } from "vitest";
+import { io, type Socket } from "socket.io-client";
+import {
+  applyPatch,
+  type Ack,
+  type C2SEventName,
+  type C2SPayload,
+  type C2SResults,
+  type ClientToServerEvents,
+  type LobbyView,
+  type ServerToClientEvents,
+} from "@cangsplayground/core";
+import bombSquad from "../../../packages/games/bomb-squad/src/index";
+import { registry } from "../src/games/registry.js";
+import { createServer } from "../src/index.js";
+
+type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
+const sockets: Client[] = [];
+let server: Awaited<ReturnType<typeof createServer>> | undefined;
+afterEach(async () => {
+  for (const socket of sockets.splice(0)) socket.disconnect();
+  await server?.close();
+  server = undefined;
+  registry.delete(bombSquad.id);
+});
+function send<E extends C2SEventName>(socket: Client, event: E, payload: C2SPayload<E>) {
+  return new Promise<Ack<C2SResults[E]>>((resolve) => {
+    const emit = socket.emit.bind(socket) as (
+      event: E,
+      payload: C2SPayload<E>,
+      cb: (result: Ack<C2SResults[E]>) => void,
+    ) => void;
+    emit(event, payload, resolve);
+  });
+}
+async function ok<E extends C2SEventName>(
+  socket: Client,
+  event: E,
+  payload: C2SPayload<E>,
+): Promise<C2SResults[E]> {
+  const result = await send(socket, event, payload);
+  if (!result.ok) throw new Error(result.error.message);
+  return result.data;
+}
+async function connect(url: string) {
+  const socket: Client = io(url, { transports: ["websocket"], forceNew: true });
+  sockets.push(socket);
+  const state: { view?: LobbyView; traffic: unknown[] } = { traffic: [] };
+  socket.on("state:sync", (view) => {
+    state.view = view;
+    state.traffic.push(view);
+  });
+  socket.on("state:patch", (patch) => {
+    if (state.view) state.view = applyPatch(state.view, patch);
+    state.traffic.push(patch);
+  });
+  await new Promise<void>((resolve, reject) => {
+    socket.once("connect", resolve);
+    socket.once("connect_error", reject);
+  });
+  return { socket, state };
+}
+it("protects token reclaim and filters actual Socket.IO payloads after reconnect", async () => {
+  let now = 1000000;
+  registry.set(bombSquad.id, bombSquad);
+  server = await createServer({ now: () => now, seed: 9 });
+  const url = await server.listen(0, "127.0.0.1");
+  const host = await connect(url),
+    projector = await connect(url);
+  const lobbyInfo = await ok(host.socket, "lobby:create", {});
+  await ok(host.socket, "host:attach", lobbyInfo);
+  await ok(projector.socket, "display:watch", { code: lobbyInfo.code });
+  const players: (Awaited<ReturnType<typeof connect>> & C2SResults["lobby:join"])[] = [];
+  for (let i = 0; i < 3; i++) {
+    const client = await connect(url);
+    const identity = await ok(client.socket, "lobby:join", { code: lobbyInfo.code, name: `P${i}` });
+    players.push({ ...client, ...identity });
+  }
+  await ok(host.socket, "groups:assign", { mode: "count", value: 1, commandId: "groups" });
+  await ok(host.socket, "game:select", { gameId: "bomb-squad", commandId: "game" });
+  await ok(host.socket, "game:control", { cmd: "prepare", commandId: "prepare" });
+  const lobby = server.manager.get(lobbyInfo.code);
+  players[0]!.socket.disconnect();
+  await expect.poll(() => lobby.players.get(players[0]!.playerId)!.sockets.size).toBe(0);
+  const stranger = await connect(url);
+  expect((await send(stranger.socket, "lobby:join", { code: lobbyInfo.code, name: "P0" })).ok).toBe(
+    false,
+  );
+  const resumed = await connect(url);
+  expect(
+    (await ok(resumed.socket, "session:resume", { token: players[0]!.playerToken })).playerId,
+  ).toBe(players[0]!.playerId);
+  now += 15000;
+  const due = lobby.sharedDeadlines()[0]!;
+  expect(lobby.expireSharedDeadline(lobby.game!, due)).toBe(true);
+  await expect
+    .poll(() => JSON.stringify(resumed.state.view?.game?.shared).includes("active"))
+    .toBe(true);
+  const publicPayload = JSON.stringify(projector.state.traffic);
+  for (const secret of ["priority", "walls", "puzzle", "manual", players[0]!.playerToken])
+    expect(publicPayload).not.toContain(secret);
+});

@@ -10,6 +10,7 @@ export interface ModuleInstance {
   puzzle: Module;
   difficulty?: Difficulty;
   errors?: number;
+  complexity?: number;
 }
 export interface ActiveTeam {
   id: string;
