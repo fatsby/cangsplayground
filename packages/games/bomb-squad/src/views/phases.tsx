@@ -1,6 +1,8 @@
 import { PlayerAvatar } from "@cangsplayground/ui";
 import type { AvatarConfig } from "@cangsplayground/core";
+import { useEffect, useState } from "react";
 import { HudIcon } from "./icons";
+import { RosterAvatar, type RosterPlayer } from "./roster-avatar";
 import "./base.css";
 import "./volunteer.css";
 import "./phases.css";
@@ -16,7 +18,7 @@ function Ring({ seconds }: { seconds: number }) {
   const left = Math.max(0, Math.min(5, Math.ceil(seconds))),
     length = 2 * Math.PI * 64;
   return (
-    <div className="ring" role="timer" aria-label={`Bomb starts in: ${left} seconds`}>
+    <div className="count-ring" role="timer" aria-label={`Bomb starts in: ${left} seconds`}>
       <svg viewBox="0 0 150 150" aria-hidden="true">
         <circle className="trk" cx="75" cy="75" r="64" />
         <circle
@@ -89,6 +91,34 @@ export function InsufficientPhase({ count, minimum }: { count: number; minimum: 
     </div>
   );
 }
+/** How long the random pick animation runs inside the five-second reveal, per the approved motion budget. */
+const PICK_SPIN_MS = 1200;
+const PICK_STEP_MS = 120;
+const REVEAL_SECONDS = 5;
+
+/**
+ * Cycles a highlight through the eligible candidates for 1.2 s at the start of the reveal. It is
+ * purely cosmetic: the server already chose the Defuser, a player who joins late (fewer than
+ * five seconds left) or prefers reduced motion never sees it, and it never changes the deadline.
+ */
+function usePickSpin(candidates: number, seconds: number, reduced: boolean) {
+  const [started] = useState(() => candidates > 1 && !reduced && seconds >= REVEAL_SECONDS);
+  const [step, setStep] = useState<number | null>(started ? 0 : null);
+  useEffect(() => {
+    if (!started) return;
+    const interval = window.setInterval(() => setStep((value) => (value ?? 0) + 1), PICK_STEP_MS);
+    const stop = window.setTimeout(() => {
+      window.clearInterval(interval);
+      setStep(null);
+    }, PICK_SPIN_MS);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(stop);
+    };
+  }, [started]);
+  return step === null ? null : step % candidates;
+}
+
 export function RoleReveal({
   role,
   defuser,
@@ -98,6 +128,10 @@ export function RoleReveal({
   duration,
   maxStrikes,
   seconds,
+  viewerId,
+  candidates,
+  volunteers,
+  reduced,
 }: {
   role: "defuser" | "expert";
   defuser: { id: string; name: string; avatar?: AvatarConfig };
@@ -107,9 +141,35 @@ export function RoleReveal({
   duration: number;
   maxStrikes: number;
   seconds: number;
+  viewerId: string;
+  /** Eligible players for the random pick: the volunteers, or the whole roster when nobody volunteered. */
+  candidates: RosterPlayer[];
+  volunteers: string[];
+  reduced: boolean;
 }) {
+  const spinning = usePickSpin(candidates.length, seconds, reduced);
   const minutes = String(Math.floor(duration / 60)).padStart(2, "0"),
     remainder = String(duration % 60).padStart(2, "0");
+  if (spinning !== null)
+    return (
+      <div className="bs-game">
+        <div className="phase">
+          <h2>PICKING…</h2>
+          <Ring seconds={seconds} />
+          <div className="roster" aria-label="Eligible players">
+            {candidates.map((player, i) => (
+              <RosterAvatar
+                key={player.id}
+                player={player}
+                viewerId={viewerId}
+                volunteer={volunteers.includes(player.id)}
+                highlighted={i === spinning}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
   return (
     <div className="bs-game">
       <div className="phase">

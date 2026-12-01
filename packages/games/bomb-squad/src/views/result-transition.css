@@ -103,8 +103,6 @@
     animation: shard 0.95s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
   }
 
-
-
   .fx-quake {
     animation: quake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
   }
@@ -170,17 +168,19 @@
     animation: stamp 0.35s ease-out;
   }
 
+  /* Pinned to the viewport above the module dock: the bomb is taller than the screen, so an
+     absolutely placed button would sit below the fold where a touch user could not reach it. */
   .fx-skip {
-    position: absolute;
+    position: fixed;
     right: 12px;
-    bottom: 12px;
+    bottom: 88px;
     z-index: 16;
     pointer-events: auto;
     border: 1px solid #475569;
     background: rgba(15, 23, 42, 0.9);
     color: #e2e8f0;
     border-radius: 10px;
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 12px;
     font: 700 12px var(--mono);
     letter-spacing: 0.08em;
@@ -196,74 +196,67 @@
   }
 }
 
-
-
-
-
-
-
-
-  @keyframes causein {
-from {
-  transform: translate(-50%, -50%) scale(0.6);
-  opacity: 0;
+@keyframes causein {
+  from {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0;
+  }
 }
+@keyframes wave {
+  0% {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(9);
+    opacity: 0;
+    border-width: 1px;
+  }
 }
-  @keyframes wave {
-0% {
-  transform: scale(0.2);
-  opacity: 1;
+@keyframes glow {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
 }
-100% {
-  transform: scale(9);
-  opacity: 0;
-  border-width: 1px;
+@keyframes shard {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--r));
+    opacity: 0;
+  }
 }
+@keyframes quake {
+  10% {
+    transform: translate(-7px, 3px) rotate(-0.6deg);
+  }
+  25% {
+    transform: translate(7px, -4px) rotate(0.6deg);
+  }
+  40% {
+    transform: translate(-5px, 2px);
+  }
+  60% {
+    transform: translate(4px, -1px);
+  }
+  80% {
+    transform: translate(-2px, 1px);
+  }
 }
-  @keyframes glow {
-0% {
-  opacity: 0;
-}
-25% {
-  opacity: 0.85;
-}
-100% {
-  opacity: 0;
-}
-}
-  @keyframes shard {
-0% {
-  transform: translate(0, 0) rotate(0);
-  opacity: 1;
-}
-80% {
-  opacity: 1;
-}
-100% {
-  transform: translate(var(--dx), var(--dy)) rotate(var(--r));
-  opacity: 0;
-}
-}
-  @keyframes quake {
-10% {
-  transform: translate(-7px, 3px) rotate(-0.6deg);
-}
-25% {
-  transform: translate(7px, -4px) rotate(0.6deg);
-}
-40% {
-  transform: translate(-5px, 2px);
-}
-60% {
-  transform: translate(4px, -1px);
-}
-80% {
-  transform: translate(-2px, 1px);
-}
-}
-  @keyframes stamp {
-from {
-  transform: translate(-50%, -50%) rotate(-6deg) scale(1.6);
-  opacity: 0;
-}
+@keyframes stamp {
+  from {
+    transform: translate(-50%, -50%) rotate(-6deg) scale(1.6);
+    opacity: 0;
+  }
 }

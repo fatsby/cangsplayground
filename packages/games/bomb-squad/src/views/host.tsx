@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
-import { PlayerIdentity, type SessionViewProps } from "@cangsplayground/ui";
+import type { SessionViewProps } from "@cangsplayground/ui";
+import type { PlayerSummary } from "@cangsplayground/core";
 import type { projectSession } from "../session-view";
 import type { Module } from "../modules/registry";
 import { HudIcon } from "./icons";
+import { HostTeamCard, type HostTeamCardData } from "./host-team-card";
+import { AttentionPanel, WaitingPanel, type HostAlert } from "./host-side-panels";
+import { MemberChip } from "./member-chip";
+import { clockText, displayPhase, TeamRing } from "./team-status";
 import "./base.css";
 import "./mission-control.css";
 function InspectContents({ puzzle }: { puzzle: Module }) {
@@ -81,8 +86,11 @@ function InspectContents({ puzzle }: { puzzle: Module }) {
   }
 }
 
-const clock = (seconds: number) =>
-  `${String(Math.floor(Math.max(0, seconds) / 60)).padStart(2, "0")}:${String(Math.floor(Math.max(0, seconds)) % 60).padStart(2, "0")}`;
+/**
+ * Mission Control: every team's bomb at a glance, who needs attention, and the per-team drawer.
+ * Controls the server cannot perform yet (pause, end session, replace, reassign, disband, waiting
+ * queue placement) are drawn disabled rather than hidden so the layout matches the approved design.
+ */
 export function HostSessionPanel({
   lobby,
   session,
@@ -98,18 +106,62 @@ export function HostSessionPanel({
   }, [serverNow]);
   const view = session.shared as ReturnType<typeof projectSession> | null;
   if (!view) return null;
-  const waiting = "waiting" in view && Array.isArray(view.waiting) ? view.waiting : [];
-  const teams = view.teams.map((team) => ({
-    ...team,
-    group: lobby.groups.find((group) => group.id === team.id),
-    remaining:
-      team.pausedRemaining !== null
-        ? Math.ceil(team.pausedRemaining / 1000)
-        : team.phase === "active" && team.deadline !== null
+  const playerById = (id: string): PlayerSummary | undefined =>
+    lobby.players.find((player) => player.id === id);
+  const waitingIds = "waiting" in view && Array.isArray(view.waiting) ? view.waiting : [];
+  const waiting = waitingIds.flatMap((id) => playerById(id) ?? []);
+  const teams = view.teams.map((team) => {
+    const group = lobby.groups.find((item) => item.id === team.id);
+    const card: HostTeamCardData = {
+      id: team.id,
+      name: group?.name ?? team.id,
+      rank: team.rank,
+      phase: displayPhase(team),
+      remaining:
+        team.phase === "active" && team.deadline !== null
           ? Math.max(0, Math.ceil((team.deadline - now) / 1000))
           : 0,
-  }));
-  const current = teams.find((team) => team.id === drawer);
+      duration: team.duration,
+      attempt: team.attempt,
+      difficulty: team.difficulty,
+      solved: team.solved,
+      total: team.total,
+      strikes: team.strikes,
+      maxStrikes: team.maxStrikes,
+      points: team.points,
+      defuserId: team.defuser ?? undefined,
+      members: (group?.playerIds ?? []).flatMap((id) => playerById(id) ?? []),
+    };
+    return { team, card };
+  });
+  const current = teams.find(({ card }) => card.id === drawer);
+  const alerts: HostAlert[] = [
+    ...teams.flatMap(({ card }) =>
+      card.members
+        .filter((member) => !member.connected)
+        .map((member): HostAlert => {
+          const role = member.id === card.defuserId ? "Defuser" : "Expert";
+          return {
+            key: `off-${member.id}`,
+            level: "md",
+            icon: "wifioff",
+            text: `${card.name.toUpperCase()} · ${role}`,
+            player: member,
+            after: "offline",
+          };
+        }),
+    ),
+    ...(waiting.length
+      ? [
+          {
+            key: "waiting",
+            level: "md" as const,
+            icon: "glass" as const,
+            text: `${waiting.length} player${waiting.length === 1 ? "" : "s"} waiting to join`,
+          },
+        ]
+      : []),
+  ];
   return (
     <div className="bs-host">
       <div className="host">
@@ -117,7 +169,7 @@ export function HostSessionPanel({
           <h1>Mission Control</h1>
           <div className="kpi">
             <small>Session elapsed</small>
-            <b>{clock((now - view.startedAt) / 1000)}</b>
+            <b>{clockText((now - view.startedAt) / 1000)}</b>
           </div>
           <div className="kpi">
             <small>Players · teams</small>
@@ -125,8 +177,13 @@ export function HostSessionPanel({
               {lobby.players.length} · {teams.length}
             </b>
           </div>
+          <div className="kpi">
+            <small>Bombs defused</small>
+            <b>{view.aggregate.defused}</b>
+          </div>
           <div className="acts">
             <button className="hb" disabled>
+              <HudIcon name="pause" />
               Pause all
             </button>
             <button className="hb danger" disabled>
@@ -137,113 +194,14 @@ export function HostSessionPanel({
         <div className="host-grid">
           <section aria-label="Teams">
             <div className="tcards">
-              {teams.map((team) => (
-                <article
-                  className="tcard"
-                  key={team.id}
-                  aria-label={`Team ${team.group?.name ?? team.id}`}
-                >
-                  <div className="tc-h">
-                    <b>{team.group?.name ?? team.id}</b>
-                    <span className="rank">#{team.rank}*</span>
-                    <span className="phase-chip">
-                      {team.pausedRemaining !== null ? "PAUSED" : team.phase.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="tc-body">
-                    <div
-                      className="mring"
-                      role="img"
-                      aria-label={`${team.group?.name ?? team.id} time left ${clock(team.remaining)}`}
-                    >
-                      <b>
-                        {team.phase === "active" || team.pausedRemaining !== null
-                          ? clock(team.remaining)
-                          : "—"}
-                      </b>
-                    </div>
-                    <div className="tc-stats">
-                      <div className="row">
-                        BOMB #{String(team.attempt).padStart(2, "0")} ·{" "}
-                        {team.difficulty.toUpperCase()}
-                      </div>
-                      <div className="row">
-                        {team.solved}/{team.total} SOLVED
-                      </div>
-                      <div className="row">
-                        {team.strikes}/{team.maxStrikes} STRIKES · <b>{team.points}</b> pts
-                      </div>
-                    </div>
-                  </div>
-                  <div className="members">
-                    {team.group?.playerIds.map((id) => {
-                      const member = lobby.players.find((player) => player.id === id);
-                      return member ? (
-                        <span className="mem" key={id}>
-                          <PlayerIdentity player={member} size={24} />
-                          {!member.connected && " · OFFLINE"}
-                        </span>
-                      ) : null;
-                    })}
-                  </div>
-                  <div className="tc-acts">
-                    <button
-                      className="hb"
-                      disabled={busy || !["volunteer", "reveal", "active"].includes(team.phase)}
-                      onClick={() =>
-                        void hostAct?.({
-                          type: "bomb:team-pause",
-                          payload: {
-                            teamId: team.id,
-                            pause: team.pausedRemaining === null,
-                            actionId: crypto.randomUUID(),
-                          },
-                        })
-                      }
-                    >
-                      {team.pausedRemaining !== null ? "Resume" : "Pause"}
-                    </button>
-                    <button className="hb" onClick={() => setDrawer(team.id)}>
-                      Manage
-                    </button>
-                  </div>
-                </article>
+              {teams.map(({ card }) => (
+                <HostTeamCard key={card.id} team={card} onManage={() => setDrawer(card.id)} />
               ))}
             </div>
           </section>
           <aside className="side">
-            <div className="panel">
-              <h2>Attention</h2>
-              <div className="alert-g">
-                {teams.flatMap(
-                  (team) =>
-                    team.group?.playerIds.map((id) => {
-                      const member = lobby.players.find((player) => player.id === id);
-                      return member && !member.connected ? (
-                        <div className="alert-i md" key={id}>
-                          {team.group?.name} · <PlayerIdentity player={member} size={18} /> offline
-                        </div>
-                      ) : null;
-                    }) ?? [],
-                )}
-                {waiting.length > 0 && (
-                  <div className="alert-i md">
-                    {waiting.length} player{waiting.length === 1 ? "" : "s"} waiting to join
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="panel">
-              <h2>Waiting queue</h2>
-              {waiting.map((id) => {
-                const member = lobby.players.find((player) => player.id === id);
-                return member ? (
-                  <div className="queue" key={id}>
-                    <PlayerIdentity player={member} size={24} />
-                  </div>
-                ) : null;
-              })}
-            </div>
+            <AttentionPanel alerts={alerts} />
+            <WaitingPanel players={waiting} />
           </aside>
         </div>
         {current && (
@@ -257,10 +215,10 @@ export function HostSessionPanel({
               className="drawer"
               role="dialog"
               aria-modal="true"
-              aria-label={`Manage team ${current.group?.name ?? current.id}`}
+              aria-label={`Manage team ${current.card.name}`}
             >
               <h2>
-                Team {current.group?.name ?? current.id}
+                Team {current.card.name.toUpperCase()}
                 <button
                   className="hb"
                   aria-label="Close"
@@ -272,32 +230,48 @@ export function HostSessionPanel({
                   <HudIcon name="x" />
                 </button>
               </h2>
-              <div>
-                Bomb #{String(current.attempt).padStart(2, "0")} ·{" "}
-                {current.difficulty.toUpperCase()}
-                <br />
-                {current.phase.toUpperCase()} · {current.solved}/{current.total} solved ·{" "}
-                {current.strikes}/{current.maxStrikes} strikes
+              <div className="drawer-sum">
+                <TeamRing
+                  name={current.card.name}
+                  phase={current.card.phase}
+                  seconds={current.card.remaining}
+                  duration={current.card.duration}
+                  attempt={current.card.attempt}
+                  difficulty={current.card.difficulty}
+                  variant="mring"
+                />
+                <span>
+                  Bomb #{String(current.card.attempt).padStart(2, "0")} ·{" "}
+                  {current.card.difficulty.toUpperCase()}
+                  <br />
+                  {current.card.phase.toUpperCase()} · {current.card.solved}/{current.card.total}{" "}
+                  solved · {current.card.strikes}/{current.card.maxStrikes} strikes
+                </span>
               </div>
-              {current.group?.playerIds.map((id) => {
-                const member = lobby.players.find((player) => player.id === id);
-                return member ? (
-                  <div className="mrow" key={id}>
-                    <PlayerIdentity player={member} size={24} />
-                    <span className="r">{id === current.defuser ? "DEFUSER" : "EXPERT"}</span>
-                  </div>
-                ) : null;
-              })}
+              {current.card.members.map((member) => (
+                <div className="mrow" key={member.id}>
+                  <MemberChip player={member} />
+                  <span className="r">
+                    {member.id === current.card.defuserId ? "DEFUSER" : "EXPERT"}
+                  </span>
+                </div>
+              ))}
               <div style={{ display: "grid", gap: 8 }}>
+                <button className="hb" disabled>
+                  Replace Defuser…
+                </button>
+                <button className="hb" disabled>
+                  Reassign a manual…
+                </button>
                 <button
                   className="hb"
-                  disabled={busy || !("canForceNext" in current && current.canForceNext)}
+                  disabled={busy || !("canForceNext" in current.team && current.team.canForceNext)}
                   onClick={() =>
                     void hostAct?.({
                       type: "bomb:force-next",
                       payload: {
-                        teamId: current.id,
-                        attempt: current.attempt,
+                        teamId: current.card.id,
+                        attempt: current.card.attempt,
                         actionId: crypto.randomUUID(),
                       },
                     })
@@ -305,9 +279,12 @@ export function HostSessionPanel({
                 >
                   Force next bomb
                 </button>
-                {"moduleSummaries" in current &&
-                  Array.isArray(current.moduleSummaries) &&
-                  current.moduleSummaries.map(
+                <button className="hb" disabled>
+                  Allow continue with 2+
+                </button>
+                {"moduleSummaries" in current.team &&
+                  Array.isArray(current.team.moduleSummaries) &&
+                  current.team.moduleSummaries.map(
                     (module: { id: string; number: number; kind: string }) => (
                       <button
                         className="hb"
@@ -317,19 +294,28 @@ export function HostSessionPanel({
                         onClick={() =>
                           void hostAct?.({
                             type: "bomb:inspect",
-                            payload: { teamId: current.id, moduleId: module.id },
+                            payload: { teamId: current.card.id, moduleId: module.id },
                           })
                         }
                       >
-                        Inspect {String(module.number).padStart(2, "0")} {module.kind.toUpperCase()}{" "}
-                        (private)
+                        <HudIcon name="eye" />
+                        Inspect {String(module.number).padStart(
+                          2,
+                          "0",
+                        )} {module.kind.toUpperCase()} (private)
                       </button>
                     ),
                   )}
+                <button className="hb danger" disabled>
+                  Disband team…
+                </button>
               </div>
-              {"inspection" in view && view.inspection?.teamId === current.id && (
+              {"inspection" in view && view.inspection?.teamId === current.card.id && (
                 <div className="inspect" role="region" aria-label="Private inspect view">
-                  <span className="priv">PRIVATE · HOST ONLY · NEVER ON PROJECTOR</span>
+                  <span className="priv">
+                    <HudIcon name="eye" />
+                    PRIVATE · HOST ONLY · NEVER ON PROJECTOR
+                  </span>
                   <InspectContents puzzle={view.inspection.puzzle} />
                 </div>
               )}

@@ -321,3 +321,26 @@
     flex: none;
   }
 }
+.bs-game .lib-note {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.bs-game .symname {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font: 700 10px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--ink2);
+}
+.bs-game .symname svg {
+  width: 26px;
+  height: 26px;
+  fill: var(--ink);
+}
+.bs-game .rtable .seq svg {
+  flex: none;
+}

@@ -223,6 +223,11 @@ it("shows the final team summary from server history without a next-bomb action"
     serverNow: () => 375000,
   } as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
   await act(async () => root.render(<PlayerSessionScreen {...props} />));
+  await act(async () =>
+    [...el.querySelectorAll("button")]
+      .find((button) => button.textContent?.includes("TEAM SUMMARY"))!
+      .click(),
+  );
   expect(el.textContent).toContain("SESSION FINISHED");
   expect(document.activeElement?.tagName).toBe("H2");
   expect(el.textContent).toContain("ALPHA");

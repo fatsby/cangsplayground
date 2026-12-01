@@ -66,6 +66,10 @@
   vertical-align: -0.18em;
   flex: none;
 }
+.bs-game svg.ic.fill {
+  fill: currentColor;
+  stroke: none;
+}
 .bs-game .sr {
   position: absolute !important;
   width: 1px;

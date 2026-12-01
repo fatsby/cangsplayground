@@ -84,7 +84,7 @@ export function BombHud(props: HudProps) {
               aria-hidden="true"
               style={{ background: "none", borderColor: "transparent" }}
             >
-              <HudIcon name="bomb" />
+              <HudIcon name={props.expert ? "book" : "bomb"} />
             </span>
           )}
           <div className="hud-id">

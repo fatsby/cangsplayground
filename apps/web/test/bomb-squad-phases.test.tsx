@@ -14,6 +14,10 @@ it("shows assigned labels and lobby identity during reveal without manual conten
       duration={360}
       maxStrikes={3}
       seconds={4}
+      viewerId="p2"
+      candidates={[{ id: "p1", name: "Ada" }]}
+      volunteers={["p1"]}
+      reduced={false}
     />,
   );
   expect(markup).toContain("EXPERT");

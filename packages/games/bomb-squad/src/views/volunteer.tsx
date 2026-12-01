@@ -1,9 +1,7 @@
-import { PlayerAvatar } from "@cangsplayground/ui";
-import type { AvatarConfig } from "@cangsplayground/core";
+import { RosterAvatar, type RosterPlayer } from "./roster-avatar";
 import "./volunteer.css";
 import "./base.css";
 import { HudIcon } from "./icons";
-type Player = { id: string; name: string; avatar?: AvatarConfig };
 export function VolunteerPhase({
   index,
   difficulty,
@@ -18,7 +16,7 @@ export function VolunteerPhase({
   difficulty: "easy" | "medium" | "hard";
   seconds: number;
   me: string;
-  roster: Player[];
+  roster: RosterPlayer[];
   volunteers: string[];
   onVolunteer: (willing: boolean) => void;
   pending?: boolean;
@@ -34,7 +32,11 @@ export function VolunteerPhase({
           <span className="chip">{difficulty.toUpperCase()}</span>
         </div>
         <h2>NEXT DEFUSER?</h2>
-        <div className="ring" role="timer" aria-label={`Volunteer time left: ${left} seconds`}>
+        <div
+          className="count-ring"
+          role="timer"
+          aria-label={`Volunteer time left: ${left} seconds`}
+        >
           <svg viewBox="0 0 150 150" aria-hidden="true">
             <circle className="trk" cx="75" cy="75" r="64" />
             <circle
@@ -55,28 +57,12 @@ export function VolunteerPhase({
         </div>
         <div className="roster" aria-label="Team roster">
           {roster.map((player) => (
-            <span
+            <RosterAvatar
               key={player.id}
-              className={`ava${volunteers.includes(player.id) ? " vol" : ""}${player.id === me ? " me" : ""}`}
-            >
-              <span className="face">
-                <PlayerAvatar playerId={player.id} avatar={player.avatar} size={48} />
-                {volunteers.includes(player.id) && (
-                  <span className="hand" aria-hidden="true">
-                    <HudIcon name="hand" />
-                  </span>
-                )}
-              </span>
-              <b>
-                {player.id === me ? (
-                  <>
-                    YOU<span className="sr"> ({player.name})</span>
-                  </>
-                ) : (
-                  player.name
-                )}
-              </b>
-            </span>
+              player={player}
+              viewerId={me}
+              volunteer={volunteers.includes(player.id)}
+            />
           ))}
         </div>
         <p className="sub" aria-live="polite">

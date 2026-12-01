@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionViewProps } from "@cangsplayground/ui";
 import type { projectSession } from "../session-view";
 import { ProjectorWall, type ProjectorTeam } from "./projector";
+import { displayPhase } from "./team-status";
 
 export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps) {
   const [now, setNow] = useState(serverNow);

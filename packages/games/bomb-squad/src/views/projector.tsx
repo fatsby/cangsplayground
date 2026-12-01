@@ -3,6 +3,22 @@ import type { AvatarConfig } from "@cangsplayground/core";
 import "./base.css";
 import "./projector.css";
 import { HudIcon } from "./icons";
+import { clockText, ModulePips, phaseIcon, phaseLabel, StrikeLamps, TeamRing } from "./team-status";
+
+/** Large Projector ring of a team; thin wrapper that fixes the variant. */
+function Ring({ team }: { team: ProjectorTeam }) {
+  return (
+    <TeamRing
+      name={team.name}
+      phase={team.phase}
+      seconds={team.seconds}
+      duration={team.duration}
+      attempt={team.attempt}
+      difficulty={team.difficulty}
+      variant="pring"
+    />
+  );
+}
 
 export interface ProjectorTeam {
   id: string;
@@ -19,80 +35,6 @@ export interface ProjectorTeam {
   maxStrikes: number;
   points: number;
   defuser?: { id: string; name: string; avatar?: AvatarConfig };
-}
-const clock = (seconds: number) =>
-  `${String(Math.floor(Math.max(0, seconds) / 60)).padStart(2, "0")}:${String(Math.max(0, Math.floor(seconds)) % 60).padStart(2, "0")}`;
-const phaseLabel = (phase: string) =>
-  (
-    ({
-      active: "DEFUSING",
-      volunteer: "PICKING DEFUSER",
-      reveal: "PICKING DEFUSER",
-      defused: "DEFUSED",
-      exploded: "EXPLODED",
-      paused: "PAUSED",
-      waiting: "WAITING",
-    }) as Record<string, string>
-  )[phase] ?? phase.toUpperCase();
-const phaseIcon = (phase: string) =>
-  phase === "active"
-    ? "bomb"
-    : phase === "volunteer" || phase === "reveal"
-      ? "hand"
-      : phase === "defused"
-        ? "shield"
-        : phase === "exploded"
-          ? "burst"
-          : phase === "paused"
-            ? "pause"
-            : "glass";
-function Ring({ team }: { team: ProjectorTeam }) {
-  const live = team.phase === "active" || team.phase === "paused";
-  const fraction = Math.max(0, Math.min(1, team.seconds / team.duration));
-  const circumference = 2 * Math.PI * 54;
-  return (
-    <div
-      className={`pring ${live && fraction <= 0.25 ? "red" : live && fraction <= 0.5 ? "amber" : ""}`}
-      role="img"
-      aria-label={`${team.name} ${live ? `time left ${clock(team.seconds)}` : team.phase}`}
-    >
-      <svg viewBox="0 0 124 124" aria-hidden="true">
-        <circle className="trk" cx="62" cy="62" r="54" />
-        <circle
-          className="val"
-          cx="62"
-          cy="62"
-          r="54"
-          strokeDasharray={circumference}
-          strokeDashoffset={live ? circumference * (1 - fraction) : circumference}
-        />
-      </svg>
-      <b aria-hidden="true">
-        {live ? clock(team.seconds) : <HudIcon name={phaseIcon(team.phase)} />}
-      </b>
-      <small aria-hidden="true">
-        {live ? `#${String(team.attempt).padStart(2, "0")} ${team.difficulty.toUpperCase()}` : ""}
-      </small>
-    </div>
-  );
-}
-function Pips({ team }: { team: ProjectorTeam }) {
-  return (
-    <span className="ppip" role="img" aria-label={`Solved ${team.solved} of ${team.total}`}>
-      {Array.from({ length: team.total }, (_, i) => (
-        <i key={i} className={i < team.solved ? "d" : ""} />
-      ))}
-    </span>
-  );
-}
-function Lamps({ team }: { team: ProjectorTeam }) {
-  return (
-    <span className="plamp" role="img" aria-label={`Strikes ${team.strikes} of ${team.maxStrikes}`}>
-      {Array.from({ length: team.maxStrikes }, (_, i) => (
-        <i key={i} className={i < team.strikes ? "u" : ""} />
-      ))}
-    </span>
-  );
 }
 export function ProjectorWall({
   teams,
@@ -118,7 +60,7 @@ export function ProjectorWall({
               <span>BOMB SQUAD</span>
               <span className="acc">FINAL RESULTS</span>
               <span className="el">
-                SESSION <b>{clock(elapsed)}</b>
+                SESSION <b>{clockText(elapsed)}</b>
               </span>
             </div>
             <div style={{ display: "grid", alignContent: "center", gap: "2cqw" }}>
@@ -164,7 +106,7 @@ export function ProjectorWall({
             <span>BOMB SQUAD</span>
             <span className="acc">LIVE OPS</span>
             <span className="el">
-              SESSION <b>{clock(elapsed)}</b>
+              SESSION <b>{clockText(elapsed)}</b>
             </span>
           </div>
           {board ? (
@@ -185,8 +127,12 @@ export function ProjectorWall({
                     <span className="rank">#{team.rank}</span>
                     <b>{team.name}</b>
                     <Ring team={team} />
-                    <Pips team={team} />
-                    <Lamps team={team} />
+                    <ModulePips solved={team.solved} total={team.total} className="ppip" />
+                    <StrikeLamps
+                      strikes={team.strikes}
+                      maxStrikes={team.maxStrikes}
+                      className="plamp"
+                    />
                     <span>{phaseLabel(team.phase)}</span>
                     <span className="tp-score">{team.points}</span>
                   </div>
@@ -210,13 +156,17 @@ export function ProjectorWall({
                   <Ring team={team} />
                   <div className="tp-st">
                     <div className="r">
-                      <Pips team={team} />
+                      <ModulePips solved={team.solved} total={team.total} className="ppip" />
                       <span>
                         {team.solved}/{team.total}
                       </span>
                     </div>
                     <div className="r">
-                      <Lamps team={team} />
+                      <StrikeLamps
+                        strikes={team.strikes}
+                        maxStrikes={team.maxStrikes}
+                        className="plamp"
+                      />
                       <span>
                         {team.strikes}/{team.maxStrikes}
                       </span>

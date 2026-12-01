@@ -2,7 +2,7 @@ import { PlayerAvatar } from "@cangsplayground/ui";
 import { useEffect, useRef } from "react";
 import type { AvatarConfig } from "@cangsplayground/core";
 import type { scoreBomb } from "../scoring";
-import type { Kind } from "./manual";
+import type { ModuleKind as Kind } from "./module-meta";
 import { HudIcon } from "./icons";
 import "./base.css";
 import "./volunteer.css";
@@ -30,6 +30,7 @@ export function ResultPhase({
   defuser,
   pending,
   onNext,
+  onSummary,
 }: {
   outcome: "defused" | "exploded";
   reason: "time" | "strikes" | "defused";
@@ -46,6 +47,8 @@ export function ResultPhase({
   defuser?: { id: string; name: string; avatar?: AvatarConfig };
   pending: boolean;
   onNext: () => void;
+  /** Final bomb only: opens the team summary locally (no server action) once the result was read. */
+  onSummary?: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -156,7 +159,11 @@ export function ResultPhase({
         </div>
       </div>
       <div className="foot">
-        {canNext ? (
+        {onSummary ? (
+          <button className="pbtn" onClick={onSummary}>
+            TEAM SUMMARY <HudIcon name="chev" />
+          </button>
+        ) : canNext ? (
           <button className="pbtn" disabled={pending} onClick={onNext}>
             NEXT BOMB <HudIcon name="chev" />
           </button>

@@ -1,24 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { BombHud } from "./hud";
-import { HudIcon } from "./icons";
-import { ManualReader, type Kind, type Manual, type Progress } from "./manual";
+import { ManualLibrary } from "./manual-library";
+import { ModuleDock } from "./module-dock";
+import { ManualReader, type Manual } from "./manual";
+import { MODULE_META, type ModuleKind, type ModuleProgress } from "./module-meta";
 import "./active-defuser.css";
 import "./manual.css";
 export interface ExpertManual {
   id: string;
   revision: number;
   number: number;
-  kind: Kind;
+  kind: ModuleKind;
   manual: Manual;
-  progress: Progress;
+  progress: ModuleProgress;
 }
-const names = {
-  wire: ["WIRE CUTTING", "wires"],
-  keypad: ["KEYPAD", "keys"],
-  battery: ["BATTERY SEQUENCE", "batt"],
-  maze: ["MAZE NAVIGATION", "maze"],
-  mixer: ["CHEMICAL MIXER", "mix"],
-} as const;
 export function ActiveExpert({
   teamName,
   attempt,
@@ -70,7 +65,7 @@ export function ActiveExpert({
     return () => window.clearTimeout(timer);
   }, [reset]);
   return (
-    <div className="bs-game">
+    <div className="bs-game bs-shell">
       <BombHud
         team={teamName}
         index={attempt}
@@ -91,36 +86,16 @@ export function ActiveExpert({
       {reset && (
         <div className="reset-note" role="status">
           Manual {String(reset.number).padStart(2, "0")} was replaced (new{" "}
-          {names[reset.kind][0].toLowerCase()} setup). Reading marks were cleared.
+          {MODULE_META[reset.kind].name.toLowerCase()} setup). Reading marks were cleared.
         </div>
       )}
-      {!active && (
-        <div className="paper-body">
-          <div className="lib-h">
-            <HudIcon name="book" /> YOUR MANUALS · {manuals.length}
-          </div>
-          {manuals.map((manual) => (
-            <button
-              key={manual.id}
-              className={`doc${manual.progress.solved ? " d" : manual.progress.completed || manual.progress.moves ? " p" : ""}`}
-              onClick={() => setSelected(manual.id)}
-            >
-              <span className="dn">{String(manual.number).padStart(2, "0")}</span>
-              <span className="dt">
-                <span>
-                  <HudIcon name={names[manual.kind][1]} /> {names[manual.kind][0]}
-                </span>
-                <span className={`pstat ${manual.progress.solved ? "d" : "n"}`}>
-                  {manual.progress.solved ? "SOLVED" : "NOT SOLVED"}
-                </span>
-              </span>
-              <span>›</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {!active && <ManualLibrary manuals={manuals} onOpen={setSelected} />}
       {manuals.map((manual) => (
-        <div key={`${manual.id}:${manual.revision}`} hidden={manual.id !== active?.id}>
+        <div
+          className="reader-slot"
+          key={`${manual.id}:${manual.revision}`}
+          hidden={manual.id !== active?.id}
+        >
           <ManualReader
             number={manual.number}
             kind={manual.kind}
@@ -130,22 +105,15 @@ export function ActiveExpert({
           />
         </div>
       ))}
-      <nav className="dock" aria-label="Manual switcher">
-        <button aria-current={!active} onClick={() => setSelected(null)}>
-          <HudIcon name="book" />
-          <span>LIBRARY</span>
-        </button>
-        {manuals.map((manual) => (
-          <button
-            key={manual.id}
-            aria-current={manual.id === active?.id}
-            onClick={() => setSelected(manual.id)}
-          >
-            <HudIcon name={names[manual.kind][1]} />
-            <span>{String(manual.number).padStart(2, "0")}</span>
-          </button>
-        ))}
-      </nav>
+      <ModuleDock
+        label="Manual switcher"
+        home={{ icon: "book", text: "LIB", name: "Manual library" }}
+        current={active?.id ?? null}
+        items={manuals}
+        expert
+        onHome={() => setSelected(null)}
+        onSelect={setSelected}
+      />
     </div>
   );
 }

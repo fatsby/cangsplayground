@@ -29,6 +29,8 @@ export function PlayerSessionScreen({
   const [now, setNow] = useState(serverNow);
   const [pending, setPending] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [resultRead, setResultRead] = useState<string | null>(null);
+  const online = connection === "online";
   const [pulse, setPulse] = useState(0);
   useEffect(() => {
     if (!pulse) return;
@@ -410,6 +412,11 @@ export function PlayerSessionScreen({
     );
   else if (team.phase === "reveal" && "role" in team && team.role && team.defuser) {
     const defuser = player(team.defuser);
+    const eligible = (team.volunteers ?? []).length ? (team.volunteers ?? []) : (team.roster ?? []);
+    const revealCandidates = eligible.flatMap((id) => {
+      const member = player(id);
+      return member ? [member] : [];
+    });
     if (defuser)
       content = (
         <RoleReveal
@@ -421,8 +428,41 @@ export function PlayerSessionScreen({
           duration={team.duration}
           maxStrikes={team.maxStrikes}
           seconds={seconds}
+          viewerId={me.playerId}
+          candidates={revealCandidates}
+          volunteers={team.volunteers ?? []}
+          reduced={reduced}
         />
       );
+  } else if (
+    team.phase === "finished" &&
+    team.outcome !== "incomplete" &&
+    "result" in team &&
+    team.result &&
+    "resultModules" in team &&
+    team.resultModules &&
+    resultRead !== team.result.bombId
+  ) {
+    const bombId = team.result.bombId;
+    content = (
+      <ResultPhase
+        outcome={team.result.outcome}
+        reason={team.result.reason}
+        score={team.result.score}
+        modules={team.resultModules}
+        remaining={team.result.remaining}
+        strikes={team.strikes}
+        maxStrikes={team.maxStrikes}
+        attempt={team.attempt}
+        difficulty={team.difficulty}
+        points={team.points}
+        rank={team.rank}
+        canNext={false}
+        pending={false}
+        onNext={() => {}}
+        onSummary={() => setResultRead(bombId)}
+      />
+    );
   } else if (
     team.phase === "finished" &&
     "history" in team &&
@@ -507,6 +547,19 @@ export function PlayerSessionScreen({
                 <span className={`diff ${team.difficulty}`}>{team.difficulty.toUpperCase()}</span>
               </>
             )}
+            <span className="hud-net">
+              {online ? (
+                <>
+                  <HudIcon name="wifi" />
+                  <span className="sr">Connected</span>
+                </>
+              ) : (
+                <>
+                  <HudIcon name="wifioff" />
+                  <span>OFFLINE</span>
+                </>
+              )}
+            </span>
           </div>
           <button
             className="hbtn"

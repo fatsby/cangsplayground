@@ -16,7 +16,7 @@ it("renders an assigned maze wall map without position or goal", () => {
     />,
   );
   expect(markup).toContain("WALL MAP");
-  expect(markup).toContain("02 VALID MOVES");
+  expect(markup).toContain("2 VALID MOVES");
   expect(markup).toContain("USEFUL PHRASES");
   expect(markup).not.toContain("You are at");
   expect(markup).not.toContain("exit at");
