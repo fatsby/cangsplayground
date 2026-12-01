@@ -38,6 +38,12 @@ describe("Maze movement", () => {
     const moved = moveMaze(maze, "down").state;
     expect(moveMaze(moved, "right")).toEqual({ status: "wrong", state: { ...moved, strikes: 1 } });
   });
+  it("strikes for a visible special blocked edge in the grid without moving", () => {
+    const blocked = { ...maze, walls: [], forbiddenCells: [], blockedEdges: ["0,0:1,0"] };
+    expect(moveMaze(blocked, "right")).toEqual({ status: "wrong", state: { ...blocked, strikes: 1 } });
+    expect(projectMazeDefuser(blocked).blockedEdges).toEqual(["0,0:1,0"]);
+    expect(projectMazeExpert(blocked)).not.toHaveProperty("blockedEdges");
+  });
   it("allows backtracking and solves on reaching the goal", () => {
     let state = moveMaze(maze, "down").state;
     state = moveMaze(state, "up").state;
