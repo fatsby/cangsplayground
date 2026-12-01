@@ -43,6 +43,7 @@ export function projectSession(session: Session, viewer: Viewer) {
       strikes: team.strikes,
       maxStrikes: session.config.maxStrikes,
       points: team.points,
+      lastScore: team.history.at(-1)?.score.total ?? null,
       rank: ranks.find((result) => result.id === team.id)!.rank,
       solved: team.bomb?.modules.filter((module) => module.puzzle.state.solved).length ?? 0,
       total: team.bomb?.modules.length ?? 0,

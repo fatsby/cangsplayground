@@ -245,7 +245,8 @@ export function ProjectorWall({
           )}
           <div className="pj-foot">
             {banner ? (
-              <div className="announce" role="status">
+              <div className={`announce${banner.includes("EXPLODED") ? " ex" : ""}`} role="status">
+                <HudIcon name={banner.includes("EXPLODED") ? "burst" : "shield"} />
                 {banner}
               </div>
             ) : (

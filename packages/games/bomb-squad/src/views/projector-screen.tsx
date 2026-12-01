@@ -1,15 +1,36 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SessionViewProps } from "@cangsplayground/ui";
 import type { projectSession } from "../session-view";
 import { ProjectorWall, type ProjectorTeam } from "./projector";
 
 export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps) {
   const [now, setNow] = useState(serverNow);
+  const [events, setEvents] = useState<string[]>([]);
+  const previous = useRef<Map<string, { phase: string; attempt: number }> | null>(null);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(serverNow()), 250);
     return () => window.clearInterval(timer);
   }, [serverNow]);
   const view = session.shared as ReturnType<typeof projectSession> | null;
+  useEffect(() => {
+    if (!view) { previous.current = null; return; }
+    const next = new Map(view.teams.map(team => [team.id, { phase: team.phase, attempt: team.attempt }]));
+    if (previous.current && !view.ended) {
+      const arrivals = view.teams.flatMap(team => {
+        const before = previous.current!.get(team.id);
+        if (!before || before.phase !== "active" || before.attempt !== team.attempt || !team.outcome) return [];
+        const name = lobby.groups.find(group => group.id === team.id)?.name ?? team.id;
+        return [`${name.toUpperCase()} · BOMB #${String(team.attempt).padStart(2, "0")} ${team.outcome.toUpperCase()}${team.outcome === "defused" ? ` · +${team.lastScore ?? 0} PTS` : ""}`];
+      });
+      if (arrivals.length) setEvents(queue => [...queue, ...arrivals].slice(0, 3));
+    }
+    previous.current = next;
+  }, [view, lobby.groups]);
+  useEffect(() => {
+    if (!events.length) return;
+    const timer = window.setTimeout(() => setEvents(queue => queue.slice(1)), 3000);
+    return () => window.clearTimeout(timer);
+  }, [events]);
   if (!view) return null;
   const teams: ProjectorTeam[] = view.teams.map((team) => {
     const group = lobby.groups.find((item) => item.id === team.id);
@@ -42,6 +63,7 @@ export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps)
       elapsed={Math.max(0, Math.floor((now - view.startedAt) / 1000))}
       final={view.ended}
       aggregate={view.aggregate}
+      banner={events[0]}
     />
   );
 }
