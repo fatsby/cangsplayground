@@ -148,7 +148,12 @@ export function PlayerSessionScreen({
     lastActive.current = null;
   const player = (id: string) => lobby.players.find((item) => item.id === id);
   const group = team && lobby.groups.find((item) => item.id === team.id);
-  const seconds = team?.deadline == null ? 0 : Math.max(0, Math.ceil((team.deadline - now) / 1000));
+  const seconds =
+    team?.pausedRemaining != null
+      ? Math.ceil(team.pausedRemaining / 1000)
+      : team?.deadline == null
+        ? 0
+        : Math.max(0, Math.ceil((team.deadline - now) / 1000));
   const volunteer = async (willing: boolean) => {
     if (!act || !team || pending) return;
     setPending(true);
@@ -203,6 +208,7 @@ export function PlayerSessionScreen({
         duration: team.duration,
         strikes: team.strikes,
         maxStrikes: team.maxStrikes,
+        paused: team.pausedRemaining !== null,
         modules: team.modules as DefuserModule[],
         pending: true,
         reducedMotion: reduced,
@@ -218,6 +224,7 @@ export function PlayerSessionScreen({
           duration={team.duration}
           strikes={team.strikes}
           maxStrikes={team.maxStrikes}
+          paused={team.pausedRemaining !== null}
           modules={team.modules as DefuserModule[]}
           pending={pending}
           reducedMotion={reduced}
@@ -261,6 +268,7 @@ export function PlayerSessionScreen({
         duration: team.duration,
         strikes: team.strikes,
         maxStrikes: team.maxStrikes,
+        paused: team.pausedRemaining !== null,
         solved: team.solved,
         total: team.total,
         manuals: team.manuals as ExpertManual[],
@@ -276,6 +284,7 @@ export function PlayerSessionScreen({
           duration={team.duration}
           strikes={team.strikes}
           maxStrikes={team.maxStrikes}
+          paused={team.pausedRemaining !== null}
           solved={team.solved}
           total={team.total}
           manuals={team.manuals as ExpertManual[]}

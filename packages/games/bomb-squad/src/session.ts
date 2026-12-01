@@ -12,6 +12,7 @@ export interface SessionTeam {
   volunteers: string[];
   phase: "waiting" | "volunteer" | "reveal" | "active" | "result" | "finished" | "generation-error";
   deadline: number | null;
+  pausedRemaining: number | null;
   attempt: number;
   defuser: string | null;
   bomb: Bomb | null;
@@ -39,7 +40,12 @@ export interface Session {
   ended: boolean;
   waiting: string[];
   inspection: { teamId: string; moduleId: string } | null;
-  audit: { action: "force-next"; teamId: string; at: number; actionId: string }[];
+  audit: {
+    action: "force-next" | "pause-team" | "resume-team";
+    teamId: string;
+    at: number;
+    actionId: string;
+  }[];
 }
 export function startSession(
   config: Config,
@@ -68,6 +74,7 @@ export function startSession(
       volunteers: [],
       phase: group.roster.length < config.minTeamSize ? "waiting" : "volunteer",
       deadline: group.roster.length < config.minTeamSize ? null : now + 10000,
+      pausedRemaining: null,
       attempt: 0,
       defuser: null,
       bomb: null,
@@ -77,6 +84,45 @@ export function startSession(
       points: 0,
       history: [],
     })),
+  };
+}
+/** Team pause freezes only its active bomb; the session and other teams continue. */
+export function setTeamPaused(
+  session: Session,
+  teamId: string,
+  pause: boolean,
+  actionId: string,
+  now: number,
+): Session {
+  if (
+    session.ended ||
+    (session.endsAt !== null && now >= session.endsAt) ||
+    !actionId ||
+    actionId.length > 128 ||
+    session.audit.some((item) => item.actionId === actionId)
+  )
+    return session;
+  const index = session.teams.findIndex((team) => team.id === teamId);
+  const team = session.teams[index];
+  if (!team || team.phase !== "active") return session;
+  if (pause ? team.deadline === null || team.deadline <= now : team.pausedRemaining === null)
+    return session;
+  const teams = [...session.teams];
+  teams[index] = pause
+    ? { ...team, pausedRemaining: team.deadline! - now, deadline: null }
+    : { ...team, deadline: now + team.pausedRemaining!, pausedRemaining: null };
+  return {
+    ...session,
+    teams,
+    audit: [
+      ...session.audit,
+      {
+        action: pause ? ("pause-team" as const) : ("resume-team" as const),
+        teamId,
+        at: now,
+        actionId,
+      },
+    ].slice(-200),
   };
 }
 export function inspectModule(session: Session, teamId: string, moduleId: string): Session {
@@ -146,6 +192,7 @@ export function sessionAction(
   const index = session.teams.findIndex((team) => team.roster.includes(actor));
   const team = session.teams[index];
   if (!team) return session;
+  if (team.pausedRemaining !== null) return session;
   if (
     action.type !== "module" &&
     (typeof action.actionId !== "string" ||
@@ -252,8 +299,14 @@ export function settleSession(current: Session, now: number, rng: Rng): Session 
         ended: true,
         teams: session.teams.map((team) =>
           team.phase === "finished" || team.phase === "result"
-            ? { ...team, deadline: null }
-            : { ...team, phase: "finished", deadline: null, outcome: "incomplete" },
+            ? { ...team, deadline: null, pausedRemaining: null }
+            : {
+                ...team,
+                phase: "finished",
+                deadline: null,
+                pausedRemaining: null,
+                outcome: "incomplete",
+              },
         ),
       };
     const index = session.teams.findIndex(

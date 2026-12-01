@@ -30,6 +30,7 @@ export function ActiveExpert({
   solved,
   total,
   manuals,
+  paused = false,
   onSettings,
 }: {
   teamName: string;
@@ -42,6 +43,7 @@ export function ActiveExpert({
   solved: number;
   total: number;
   manuals: ExpertManual[];
+  paused?: boolean;
   onSettings: () => void;
 }) {
   const [selected, setSelected] = useState<string | null>(() =>
@@ -58,6 +60,7 @@ export function ActiveExpert({
         duration={duration}
         strikes={strikes}
         maxStrikes={maxStrikes}
+        paused={paused ? "team" : undefined}
         bays={Array.from({ length: total }, (_, i) => ({ done: i < solved }))}
         onSettings={onSettings}
         expert

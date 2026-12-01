@@ -19,7 +19,7 @@ it("disables outward directions and sends neither click nor keyboard move at the
           position: { x: 0, y: 0 },
           goal: { x: 3, y: 3 },
           trail: [{ x: 0, y: 0 }],
-          blockedEdges: [],
+          blockedEdges: ["0,0:1,0"],
           forbiddenCells: [],
           solved: false,
         }}
@@ -31,6 +31,12 @@ it("disables outward directions and sends neither click nor keyboard move at the
   const left = container.querySelector<HTMLButtonElement>('[aria-label="Move left"]')!;
   expect(up.disabled).toBe(true);
   expect(left.disabled).toBe(true);
+  expect(container.querySelector(".maze")?.getAttribute("aria-label")).toContain(
+    "Blocked edge A1 to B1",
+  );
+  expect(container.querySelector<HTMLButtonElement>('[aria-label="Move right"]')?.disabled).toBe(
+    false,
+  );
   await act(async () => {
     up.click();
     container

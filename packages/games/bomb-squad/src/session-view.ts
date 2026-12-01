@@ -33,6 +33,7 @@ export function projectSession(session: Session, viewer: Viewer) {
       id: team.id,
       phase: team.phase,
       deadline: team.deadline,
+      pausedRemaining: team.pausedRemaining,
       attempt: team.attempt,
       difficulty:
         team.attempt > 0

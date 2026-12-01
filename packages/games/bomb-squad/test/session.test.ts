@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { startSession, sessionAction, settleSession, sessionDeadlines } from "../src/session";
 import { validateConfig } from "../src/config";
 import { projectSession } from "../src/session-view";
-import { inspectModule, forceNext } from "../src/session";
+import { inspectModule, forceNext, setTeamPaused } from "../src/session";
 
 const config = validateConfig({}).data!;
 const groups = [
@@ -11,6 +11,43 @@ const groups = [
 ];
 const rng = () => 0.4;
 describe("session lifecycle", () => {
+  it("freezes one active team while the other team and session continue", () => {
+    const durationConfig = validateConfig({
+      sessionMode: "duration",
+      sessionMinutes: 30,
+      modulePool: ["maze"],
+    }).data!;
+    const active = settleSession(startSession(durationConfig, groups, 0), 15000, rng);
+    const paused = setTeamPaused(active, "a", true, "pause1", 25000);
+    expect(paused.teams[0]).toMatchObject({ deadline: null, pausedRemaining: 350000 });
+    expect(paused.teams[1]?.deadline).toBe(375000);
+    expect(sessionDeadlines(paused)).not.toContainEqual(
+      expect.objectContaining({ key: "team:a:active:1" }),
+    );
+    expect(paused.endsAt).toBe(active.endsAt);
+    const module = active.teams[0]!.bomb!.modules[0]!;
+    if (module.puzzle.kind !== "maze") throw new Error("Expected a Maze");
+    const direction = module.puzzle.state.position.x === 0 ? "right" : "left";
+    const command = {
+      type: "module" as const,
+      payload: {
+        actionId: "during-pause",
+        bombId: active.teams[0]!.bomb!.id,
+        moduleId: module.id,
+        revision: module.revision,
+        input: { kind: "maze", direction },
+      },
+    };
+    expect(sessionAction(active, active.teams[0]!.defuser!, command, 25001, rng)).not.toBe(active);
+    expect(sessionAction(paused, paused.teams[0]!.defuser!, command, 25001, rng)).toBe(paused);
+    expect(projectSession(paused, { kind: "player", playerId: "a1" }).teams[0]).toMatchObject({
+      pausedRemaining: 350000,
+    });
+    expect(setTeamPaused(paused, "a", true, "pause1", 26000)).toBe(paused);
+    const resumed = setTeamPaused(paused, "a", false, "resume1", 125000);
+    expect(resumed.teams[0]).toMatchObject({ deadline: 475000, pausedRemaining: null });
+    expect(setTeamPaused(resumed, "a", true, "pause1", 126000)).toBe(resumed);
+  });
   it("progresses two teams independently and keeps secrets hidden before active play", () => {
     let session = startSession(config, groups, 0);
     session = sessionAction(

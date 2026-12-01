@@ -52,11 +52,18 @@ export function ProjectorScreen({ lobby, session, serverNow }: SessionViewProps)
       id: team.id,
       name: group?.name ?? team.id,
       rank: team.rank,
-      phase: team.phase === "result" && team.outcome ? team.outcome : team.phase,
+      phase:
+        team.pausedRemaining !== null
+          ? "paused"
+          : team.phase === "result" && team.outcome
+            ? team.outcome
+            : team.phase,
       seconds:
-        team.deadline !== null && team.phase === "active"
-          ? Math.max(0, Math.ceil((team.deadline - now) / 1000))
-          : 0,
+        team.pausedRemaining !== null
+          ? Math.ceil(team.pausedRemaining / 1000)
+          : team.deadline !== null && team.phase === "active"
+            ? Math.max(0, Math.ceil((team.deadline - now) / 1000))
+            : 0,
       duration: team.duration,
       attempt: team.attempt,
       difficulty: team.difficulty,

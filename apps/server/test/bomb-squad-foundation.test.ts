@@ -50,6 +50,21 @@ describe("Bomb Squad integration foundation", () => {
       );
       for (const secret of ["priority", "walls", "puzzle", "manual"])
         expect(waitingView).not.toContain(secret);
+      const teamId = (lobby.game!.shared as Session).teams[0]!.id;
+      const pause = {
+        type: "bomb:team-pause",
+        payload: { teamId, pause: true, actionId: "pause-test" },
+      };
+      expect(() => lobby.action(players[0]!.id, pause)).toThrow();
+      lobby.hostAction(pause);
+      expect((lobby.game!.shared as Session).teams[0]!.pausedRemaining).toBe(360000);
+      expect(() => lobby.hostAction(pause)).not.toThrow();
+      now = 25000;
+      lobby.hostAction({
+        type: "bomb:team-pause",
+        payload: { teamId, pause: false, actionId: "resume-test" },
+      });
+      expect((lobby.game!.shared as Session).teams[0]!.deadline).toBe(385000);
       const active = lobby.game!.shared as Session;
       now = active.teams[0]!.deadline!;
       for (const deadline of lobby.sharedDeadlines())

@@ -6,8 +6,53 @@ import type { LobbyView } from "@cangsplayground/core";
 import type { SessionViewProps } from "@cangsplayground/ui";
 import { PlayerSessionScreen } from "../../../packages/games/bomb-squad/src/views/player-screen";
 import { validateConfig } from "../../../packages/games/bomb-squad/src/config";
-import { startSession, settleSession } from "../../../packages/games/bomb-squad/src/session";
+import {
+  startSession,
+  settleSession,
+  setTeamPaused,
+} from "../../../packages/games/bomb-squad/src/session";
 import { projectSession } from "../../../packages/games/bomb-squad/src/session-view";
+
+it("shows the frozen team timer and disables module actions while paused", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const el = document.createElement("div");
+  document.body.append(el);
+  const root = createRoot(el);
+  const config = validateConfig({ modulePool: ["maze"] }).data!;
+  const active = settleSession(
+    startSession(config, [{ id: "g", roster: ["a", "b", "c"] }], 0),
+    15000,
+    () => 0,
+  );
+  const paused = setTeamPaused(active, "g", true, "pause", 25000);
+  const id = paused.teams[0]!.defuser!;
+  const lobby = {
+    players: ["a", "b", "c"].map((id) => ({ id, name: id })),
+    groups: [{ id: "g", name: "Alpha" }],
+  } as unknown as LobbyView;
+  const props = {
+    session: { shared: projectSession(paused, { kind: "player", playerId: id }) },
+    lobby,
+    me: { playerId: id, name: id, groupId: "g" },
+    serverNow: () => 125000,
+    act: vi.fn(),
+  } as unknown as SessionViewProps & { me: NonNullable<LobbyView["me"]> };
+  await act(async () => root.render(<PlayerSessionScreen {...props} />));
+  expect(el.textContent).toContain("HOST PAUSED YOUR TEAM");
+  expect(el.querySelector('[aria-label="Bomb time remaining"]')?.textContent).toContain(
+    "5 minutes 50 seconds",
+  );
+  const module = [...el.querySelectorAll("button")].find((button) =>
+    button.getAttribute("aria-label")?.includes("Maze Navigation. Open"),
+  );
+  await act(async () => module!.click());
+  expect(
+    [...el.querySelectorAll<HTMLButtonElement>(".dpad button")].every((button) => button.disabled),
+  ).toBe(true);
+  await act(async () => root.unmount());
+  el.remove();
+  Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+});
 
 it("shows the final team summary from server history without a next-bomb action", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

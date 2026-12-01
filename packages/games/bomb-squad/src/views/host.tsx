@@ -103,9 +103,11 @@ export function HostSessionPanel({
     ...team,
     group: lobby.groups.find((group) => group.id === team.id),
     remaining:
-      team.phase === "active" && team.deadline !== null
-        ? Math.max(0, Math.ceil((team.deadline - now) / 1000))
-        : 0,
+      team.pausedRemaining !== null
+        ? Math.ceil(team.pausedRemaining / 1000)
+        : team.phase === "active" && team.deadline !== null
+          ? Math.max(0, Math.ceil((team.deadline - now) / 1000))
+          : 0,
   }));
   const current = teams.find((team) => team.id === drawer);
   return (
@@ -144,7 +146,9 @@ export function HostSessionPanel({
                   <div className="tc-h">
                     <b>{team.group?.name ?? team.id}</b>
                     <span className="rank">#{team.rank}*</span>
-                    <span className="phase-chip">{team.phase.toUpperCase()}</span>
+                    <span className="phase-chip">
+                      {team.pausedRemaining !== null ? "PAUSED" : team.phase.toUpperCase()}
+                    </span>
                   </div>
                   <div className="tc-body">
                     <div
@@ -179,8 +183,21 @@ export function HostSessionPanel({
                     })}
                   </div>
                   <div className="tc-acts">
-                    <button className="hb" disabled>
-                      Pause
+                    <button
+                      className="hb"
+                      disabled={busy || team.phase !== "active"}
+                      onClick={() =>
+                        void hostAct?.({
+                          type: "bomb:team-pause",
+                          payload: {
+                            teamId: team.id,
+                            pause: team.pausedRemaining === null,
+                            actionId: crypto.randomUUID(),
+                          },
+                        })
+                      }
+                    >
+                      {team.pausedRemaining !== null ? "Resume" : "Pause"}
                     </button>
                     <button className="hb" onClick={() => setDrawer(team.id)}>
                       Manage

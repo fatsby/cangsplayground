@@ -205,6 +205,7 @@ export function ActiveDefuser({
   maxStrikes,
   modules,
   pending,
+  paused = false,
   reducedMotion,
   onSettings,
   onAction,
@@ -218,6 +219,7 @@ export function ActiveDefuser({
   maxStrikes: number;
   modules: DefuserModule[];
   pending: boolean;
+  paused?: boolean;
   reducedMotion: boolean;
   onSettings: () => void;
   onAction: (module: DefuserModule, input: unknown) => void;
@@ -241,7 +243,7 @@ export function ActiveDefuser({
   const module = modules.find((item) => item.id === selected);
   const draftKey = module ? `${module.id}:${module.revision}` : "";
   const action = (input: unknown) => {
-    if (module && !pending) {
+    if (module && !pending && !paused) {
       lastAction.current = { id: module.id, kind: module.kind };
       onAction(module, input);
     }
@@ -252,7 +254,7 @@ export function ActiveDefuser({
       <WireWorkspace
         state={module.puzzle as ReturnType<typeof projectWireDefuser>}
         revision={module.revision}
-        pending={pending}
+        pending={pending || paused}
         onCut={(id) => action({ kind: "wire", id })}
       />
     );
@@ -260,7 +262,7 @@ export function ActiveDefuser({
     workspace = (
       <KeypadWorkspace
         state={module.puzzle as ReturnType<typeof projectKeypadDefuser>}
-        pending={pending}
+        pending={pending || paused}
         reducedMotion={reducedMotion}
         onPress={(symbol) => action({ kind: "keypad", symbol })}
       />
@@ -269,7 +271,7 @@ export function ActiveDefuser({
     workspace = (
       <BatteryWorkspace
         state={module.puzzle as ReturnType<typeof projectBatteryDefuser>}
-        pending={pending}
+        pending={pending || paused}
         onToggle={(id) => action({ kind: "battery", id })}
       />
     );
@@ -277,7 +279,7 @@ export function ActiveDefuser({
     workspace = (
       <MazeWorkspace
         state={module.puzzle as ReturnType<typeof projectMazeDefuser>}
-        pending={pending}
+        pending={pending || paused}
         onMove={(direction) => action({ kind: "maze", direction })}
       />
     );
@@ -288,7 +290,7 @@ export function ActiveDefuser({
         draft={drafts[draftKey] ?? []}
         onDraftChange={(draft) => setDrafts((previous) => ({ ...previous, [draftKey]: draft }))}
         onSubmit={(draft) => action({ kind: "mixer", draft })}
-        pending={pending}
+        pending={pending || paused}
         reducedMotion={reducedMotion}
       />
     );
@@ -302,6 +304,7 @@ export function ActiveDefuser({
         duration={duration}
         strikes={strikes}
         maxStrikes={maxStrikes}
+        paused={paused ? "team" : undefined}
         pending={pending}
         bays={modules.map((item) => ({
           done: item.progress.solved,

@@ -5,6 +5,7 @@ import { projectSession } from "./session-view";
 import {
   inspectModule,
   forceNext,
+  setTeamPaused,
   sessionAction,
   sessionDeadlines,
   settleSession,
@@ -56,6 +57,31 @@ const bombSquad: GameModule<Config, null, Session> = {
     return settleSession(shared, now, () => rng.next());
   },
   onSharedAction: ({ shared, action, actor, now, rng }) => {
+    if (actor.kind === "host" && action.type === "bomb:team-pause") {
+      const parsed = z
+        .object({
+          teamId: z.string().min(1),
+          pause: z.boolean(),
+          actionId: z.string().min(1).max(128),
+        })
+        .strict()
+        .safeParse(action.payload);
+      if (!parsed.success) return null;
+      if (
+        shared.audit.some(
+          (item) => item.actionId === parsed.data.actionId && item.teamId === parsed.data.teamId,
+        )
+      )
+        return shared;
+      const result = setTeamPaused(
+        shared,
+        parsed.data.teamId,
+        parsed.data.pause,
+        parsed.data.actionId,
+        now,
+      );
+      return result === shared ? null : result;
+    }
     if (actor.kind === "host" && action.type === "bomb:inspect") {
       const parsed = z
         .object({ teamId: z.string().min(1), moduleId: z.string().min(1) })
