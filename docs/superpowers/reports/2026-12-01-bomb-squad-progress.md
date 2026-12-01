@@ -20,6 +20,8 @@ Continuing that smoke scenario, two further wall attempts reached the strike lim
 
 A second isolated three-client lobby exercised active-team pause: the host paused at 05:43, all three clients showed the frozen state, the Defuser's wire controls were disabled, and the team remained at 05:43 while session elapsed advanced; Resume restored the controls. Server tests also exercise host authorization, duplicate commands, stale deadlines, independent team clocks and later-added volunteer/reveal pauses. Global/nested pause remains unimplemented pending the relevant rules; volunteer/reveal pause has not been checked in a live browser.
 
+A third real lobby used a fixed one-bomb session and a Wire-only module pool. Three isolated clients received one Defuser and two Experts, used their assigned manuals to solve three separate Wire instances with zero strikes, and reached a server-scored final team summary of 181 points; the projector showed one bomb defused, three modules solved and three players. That pass revealed a selection leaking between same-type modules, which was subsequently fixed with a component regression test. This validates one success path, not the remaining module combinations or full playtest matrix.
+
 ## Remaining release gates
 
 - Obtain the owner decisions already requested for incomplete scoring, numeric host bounds, variant family count, nested pause, replacement knowledge leakage, override duration, waiting/admission and restart recovery. Proposed values have not been approved.

@@ -16,17 +16,24 @@ export function WireWorkspace({
   revision,
   onCut,
   pending = false,
+  selection,
+  onSelectionChange,
 }: {
   state: State;
   revision: number;
   onCut: (id: string) => void;
   pending?: boolean;
+  selection?: string | null;
+  onSelectionChange?: (id: string) => void;
 }) {
   const [selected, setSelected] = useState<{ id: string; revision: number } | null>(null);
   const patternId = useId();
-  const current = state.strips.find(
-    (strip) => strip.id === selected?.id && selected.revision === revision && !strip.cut,
-  );
+  const selectedId = onSelectionChange
+    ? selection
+    : selected?.revision === revision
+      ? selected.id
+      : null;
+  const current = state.strips.find((strip) => strip.id === selectedId && !strip.cut);
   return (
     <div className="bs-game">
       <div className="wires" role="group" aria-label="Strips, top to bottom">
@@ -49,7 +56,11 @@ export function WireWorkspace({
               aria-pressed={chosen}
               aria-label={`Strip ${number}, ${color}${strip.cut ? ", cut" : chosen ? ", selected" : ""}`}
               disabled={strip.cut || state.solved || pending}
-              onClick={() => setSelected({ id: strip.id, revision })}
+              onClick={() =>
+                onSelectionChange
+                  ? onSelectionChange(strip.id)
+                  : setSelected({ id: strip.id, revision })
+              }
             >
               <span className="num">{number}</span>
               <svg viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true">

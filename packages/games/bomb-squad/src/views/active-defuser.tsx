@@ -230,6 +230,7 @@ export function ActiveDefuser({
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Pour[]>>({});
+  const [wireSelections, setWireSelections] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{ id: string; kind: DefuserModule["kind"] } | null>(
     null,
   );
@@ -256,8 +257,13 @@ export function ActiveDefuser({
   if (module?.kind === "wire")
     workspace = (
       <WireWorkspace
+        key={draftKey}
         state={module.puzzle as ReturnType<typeof projectWireDefuser>}
         revision={module.revision}
+        selection={wireSelections[draftKey] ?? null}
+        onSelectionChange={(id) =>
+          setWireSelections((previous) => ({ ...previous, [draftKey]: id }))
+        }
         pending={pending || paused || connection !== "online"}
         onCut={(id) => action({ kind: "wire", id })}
       />
@@ -265,6 +271,7 @@ export function ActiveDefuser({
   else if (module?.kind === "keypad")
     workspace = (
       <KeypadWorkspace
+        key={draftKey}
         state={module.puzzle as ReturnType<typeof projectKeypadDefuser>}
         pending={pending || paused || connection !== "online"}
         reducedMotion={reducedMotion}
@@ -274,6 +281,7 @@ export function ActiveDefuser({
   else if (module?.kind === "battery")
     workspace = (
       <BatteryWorkspace
+        key={draftKey}
         state={module.puzzle as ReturnType<typeof projectBatteryDefuser>}
         pending={pending || paused || connection !== "online"}
         onToggle={(id) => action({ kind: "battery", id })}
@@ -282,6 +290,7 @@ export function ActiveDefuser({
   else if (module?.kind === "maze")
     workspace = (
       <MazeWorkspace
+        key={draftKey}
         state={module.puzzle as ReturnType<typeof projectMazeDefuser>}
         pending={pending || paused || connection !== "online"}
         onMove={(direction) => action({ kind: "maze", direction })}
@@ -290,6 +299,7 @@ export function ActiveDefuser({
   else if (module?.kind === "mixer")
     workspace = (
       <MixerWorkspace
+        key={draftKey}
         state={module.puzzle as ReturnType<typeof projectMixerDefuser>}
         draft={drafts[draftKey] ?? []}
         onDraftChange={(draft) => setDrafts((previous) => ({ ...previous, [draftKey]: draft }))}
