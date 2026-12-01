@@ -55,7 +55,6 @@
     animation: snip 0.28s ease-out;
   }
 
-
   /* keypad */
 
   .pbtn {
@@ -75,7 +74,7 @@
   }
 }
 
-  @keyframes snip {
+@keyframes snip {
   from {
     transform: scaleX(0.6);
     opacity: 0.3;

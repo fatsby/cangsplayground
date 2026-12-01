@@ -1,7 +1,7 @@
 import { PlayerAvatar } from "@cangsplayground/ui";
 import type { AvatarConfig } from "@cangsplayground/core";
 import type { scoreBomb } from "../scoring";
-import type { Kind } from "./manual";
+import type { ModuleKind as Kind } from "./module-meta";
 import { HudIcon } from "./icons";
 import "./base.css";
 import "./volunteer.css";

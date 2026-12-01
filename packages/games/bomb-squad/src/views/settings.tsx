@@ -68,7 +68,8 @@ export function SettingsSheet({
       >
         <div className="settings" role="dialog" aria-modal="true" aria-label="Settings">
           <h2>
-            <HudIcon name="gear" />{"\u00a0"} SETTINGS
+            <HudIcon name="gear" />
+            {"\u00a0"} SETTINGS
             <button className="hbtn" onClick={onClose} aria-label="Close settings">
               <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />

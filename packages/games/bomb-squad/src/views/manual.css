@@ -321,3 +321,10 @@
     flex: none;
   }
 }
+.bs-game .lib-note {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--ink2);
+  font-size: 13px;
+}

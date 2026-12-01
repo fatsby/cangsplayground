@@ -1,27 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { projectKeypadDefuser, SymbolId } from "../../modules/keypad";
+import { HudIcon } from "../icons";
+import { SymbolGlyph } from "../symbol-glyph";
 import "../base.css";
 import "./keypad.css";
 
-export function Symbol({ id }: { id: SymbolId }) {
-  return (
-    <svg className="sym" viewBox="0 0 100 100" aria-hidden="true">
-      {id === "star" ? (
-        <polygon points="50,6 62,38 95,38 68,58 78,92 50,72 22,92 32,58 5,38 38,38" />
-      ) : id === "moon" ? (
-        <path d="M66 8A44 44 0 1 0 66 92A36 36 0 1 1 66 8Z" />
-      ) : id === "diamond" ? (
-        <polygon points="50,5 88,50 50,95 12,50" />
-      ) : id === "spade" ? (
-        <path d="M50 6C30 34 9 44 13 64c4 16 25 17 33 6l-6 24h20l-6-24c8 11 29 10 33-6 4-20-17-30-37-58z" />
-      ) : id === "tri" ? (
-        <polygon points="50,8 94,90 6,90" />
-      ) : (
-        <path d="M38 6h24v32h32v24H62v32H38V62H6V38h32z" />
-      )}
-    </svg>
-  );
-}
 export function KeypadWorkspace({
   state,
   onPress,
@@ -72,7 +55,7 @@ export function KeypadWorkspace({
                   <path d="M5 12.5l4.5 4.5L19.5 7" />
                 </svg>
               )}
-              <Symbol id={id} />
+              <SymbolGlyph id={id} />
               <span className="kname">{id.toUpperCase()}</span>
             </button>
           );
@@ -93,13 +76,18 @@ export function KeypadWorkspace({
                 role="img"
                 aria-label={id ? `Input ${index + 1}: ${id}` : `Input ${index + 1}: empty`}
               >
-                {id ? <Symbol id={id} /> : "?"}
+                {id ? <SymbolGlyph id={id} /> : "?"}
               </span>
             </span>
           );
         })}
       </div>
-      {state.solved && <div className="solved-plate solved-pop">MODULE SOLVED</div>}
+      {state.solved && (
+        <div className="solved-plate solved-pop">
+          <HudIcon name="lock" />
+          MODULE SOLVED
+        </div>
+      )}
     </div>
   );
 }

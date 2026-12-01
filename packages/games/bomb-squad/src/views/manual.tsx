@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { HudIcon } from "./icons";
-import { Symbol } from "./modules/keypad";
+import { SymbolGlyph } from "./symbol-glyph";
 import type { SymbolId } from "../modules/keypad";
+import type { ModuleKind as Kind, ModuleProgress as Progress } from "./module-meta";
 import "./base.css";
 import "./manual.css";
 
-export type Kind = "wire" | "keypad" | "battery" | "maze" | "mixer";
 export type Manual =
   | { width: number; height: number; walls: string[] }
   | { priority: string[]; rule: string; required?: number; units?: number };
-export type Progress = { solved: boolean; completed?: number; total?: number; moves?: number };
 const labels: Record<Kind, string> = {
   wire: "WIRE CUTTING",
   keypad: "KEYPAD",
@@ -178,7 +177,7 @@ export function ManualReader({
                   >
                     <b>PRIORITY</b>
                     {manual.priority.map((item) => (
-                      <Symbol key={item} id={item as SymbolId} />
+                      <SymbolGlyph key={item} id={item as SymbolId} className="" />
                     ))}
                   </div>
                 </div>

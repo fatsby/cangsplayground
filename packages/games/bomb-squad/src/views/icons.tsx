@@ -30,9 +30,29 @@ const paths = {
     "M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.1a4 4 0 0 1 0 7.8M22 21v-1a6 6 0 0 0-4-5.7",
   ],
   pause: ["M8 5v14M16 5v14"],
+  lock: ["M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"],
+  wifioff: [
+    "M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 4.5-2.6M14.5 9.9A10 10 0 0 1 19 12.5M12 20h.01",
+  ],
+  up: ["M12 19V5M5 12l7-7 7 7"],
+  down: ["M12 5v14M5 12l7 7 7-7"],
+  left: ["M19 12H5M12 5l-7 7 7 7"],
+  right: ["M5 12h14M12 5l7 7-7 7"],
+  trash: ["M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"],
+  minus: ["M5 12h14"],
+  plus: ["M12 5v14M5 12h14"],
+  pour: ["M12 2v9M8 7.5l4 4 4-4M5 14h14l-1.5 7.5h-11z"],
+  layers: ["M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"],
+  flag: ["M5 21V4M5 4h11l-2 4 2 4H5"],
+  cut: [
+    "M6 9a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6a3 3 0 0 0 0 6zM20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12",
+  ],
+  grip: ["M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"],
+  eye: ["M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6z"],
   trophy: ["M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"],
 } as const;
-export function HudIcon({ name }: { name: keyof typeof paths }) {
+export type HudIconName = keyof typeof paths;
+export function HudIcon({ name }: { name: HudIconName }) {
   return (
     <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
       {paths[name].map((path, i) => (

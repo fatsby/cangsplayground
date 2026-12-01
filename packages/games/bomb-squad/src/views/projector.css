@@ -375,11 +375,9 @@
   }
 }
 
-
-
-  @keyframes annin {
-from {
-  transform: translateY(100%);
-  opacity: 0;
-}
+@keyframes annin {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
 }
