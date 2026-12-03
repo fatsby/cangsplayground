@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { projectKeypadDefuser, SymbolId } from "../../modules/keypad";
 import { HudIcon } from "../icons";
-import { SymbolGlyph } from "../symbol-glyph";
+import { KEYPAD_SYMBOL_NAME, SymbolGlyph } from "../symbol-glyph";
 import "../base.css";
 import "./keypad.css";
 
@@ -35,11 +35,12 @@ export function KeypadWorkspace({
       <div className="keys" role="group" aria-label="Symbol keys">
         {state.layout.map((id) => {
           const done = state.completed.includes(id);
+          const name = KEYPAD_SYMBOL_NAME[id];
           return (
             <button
               key={id}
               className={`key${done ? " done" : ""}`}
-              aria-label={`${id} key${done ? ", done" : ""}`}
+              aria-label={`${name} key${done ? ", done" : ""}`}
               disabled={done || state.solved || pending || shuffling}
               onClick={() => onPress(id)}
             >
@@ -56,7 +57,7 @@ export function KeypadWorkspace({
                 </svg>
               )}
               <SymbolGlyph id={id} />
-              <span className="kname">{id.toUpperCase()}</span>
+              <span className="kname">{name.toUpperCase()}</span>
             </button>
           );
         })}
@@ -74,7 +75,9 @@ export function KeypadWorkspace({
               <span
                 className={`slot${id ? " d" : ""}`}
                 role="img"
-                aria-label={id ? `Input ${index + 1}: ${id}` : `Input ${index + 1}: empty`}
+                aria-label={
+                  id ? `Input ${index + 1}: ${KEYPAD_SYMBOL_NAME[id]}` : `Input ${index + 1}: empty`
+                }
               >
                 {id ? <SymbolGlyph id={id} /> : "?"}
               </span>

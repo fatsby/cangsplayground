@@ -4,6 +4,15 @@ import type { SymbolId } from "../modules/keypad";
 /** Every symbol the UI can draw: the keypad set plus the extra shapes used to mark mixer vials. */
 export type GlyphId = SymbolId | "circle" | "square" | "ring" | "hex";
 
+export const KEYPAD_SYMBOL_NAME: Record<SymbolId, string> = {
+  star: "Star",
+  moon: "Moon",
+  tri: "Triangle",
+  diamond: "Diamond",
+  spade: "Spade",
+  cross: "Cross",
+};
+
 /**
  * Shape used to mark a mixer vial next to its colour name, so a vial never relies on colour alone.
  * It is derived from the public vial colour only, so Defuser and Expert always agree on it.

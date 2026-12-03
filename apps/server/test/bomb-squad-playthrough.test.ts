@@ -90,9 +90,9 @@ it.each(
       const view = (viewer: Parameters<typeof buildView>[1]) =>
         buildView(lobby, viewer).game!.shared as ReturnType<typeof projectSession>;
       const defuser = view({ kind: "host" }).teams[0]!.defuser!;
-      expect(JSON.stringify(view({ kind: "player", playerId: defuser }))).not.toContain(
-        '"priority"',
-      );
+      const defuserView = JSON.stringify(view({ kind: "player", playerId: defuser }));
+      expect(defuserView).not.toContain('"priority"');
+      expect(defuserView).not.toContain('"variant"');
       let commands = 0;
       while (!view({ kind: "projector" }).ended && commands++ < 100) {
         const team = view({ kind: "player", playerId: defuser }).teams[0]!;
@@ -119,18 +119,17 @@ it.each(
               const diff =
                 rule.priority.indexOf(a.strip.color) - rule.priority.indexOf(b.strip.color);
               return (
-                (rule.rule.includes("lowest-priority") ? -diff : diff) ||
-                (rule.rule.includes("bottommost") ? b.index - a.index : a.index - b.index)
+                (rule.variant === "last" ? -diff : diff) ||
+                (rule.variant === "bottom" ? b.index - a.index : a.index - b.index)
               );
             });
           input = { kind, id: available[0]!.strip.id };
         } else if (kind === "keypad") {
           const puzzle = module.puzzle as ReturnType<typeof projectKeypadDefuser>,
             rule = manual.manual as ReturnType<typeof projectKeypadExpert>;
-          const text = rule.rule.toLowerCase();
           const reverse =
-            (text.includes("lowest-priority") && !text.includes("alternate")) ||
-            (text.includes("alternate") && puzzle.completed.length % 2 === 1);
+            rule.variant === "last" ||
+            (rule.variant === "alternate" && puzzle.completed.length % 2 === 1);
           const symbol = puzzle.layout
             .filter((item) => !puzzle.completed.includes(item))
             .sort(
@@ -142,22 +141,35 @@ it.each(
             rule = manual.manual as ReturnType<typeof projectBatteryExpert>;
           const ordered = [...puzzle.units].sort((a, b) => {
             const diff = rule.priority.indexOf(a.color) - rule.priority.indexOf(b.color);
-            return rule.rule.includes("reverse color")
+            return rule.variant === "reverse"
               ? -diff
-              : rule.rule.includes("most lights")
+              : rule.variant === "lights"
                 ? b.lights - a.lights || diff
                 : diff;
           });
-          input = { kind, id: ordered[puzzle.history.length % ordered.length]!.id };
+          expect(rule.required).toBe(ordered.length + Number(rule.repeatFirst));
+          const index =
+            rule.repeatFirst && puzzle.history.length === ordered.length
+              ? 0
+              : puzzle.history.length;
+          input = { kind, id: ordered[index]!.id };
         } else if (kind === "mixer") {
           const puzzle = module.puzzle as ReturnType<typeof projectMixerDefuser>,
             rule = manual.manual as ReturnType<typeof projectMixerExpert>;
+          expect(Object.keys(rule).sort()).toEqual([
+            "kind",
+            "priority",
+            "required",
+            "rule",
+            "units",
+            "variant",
+          ]);
+          expect(manual.progress).toEqual({ solved: false });
           const vials = [...puzzle.vials].sort(
             (a, b) => rule.priority.indexOf(a.color) - rule.priority.indexOf(b.color),
           );
-          if (rule.rule.includes("lowest-priority") && !rule.rule.includes("alternate"))
-            vials.reverse();
-          if (rule.rule.includes("alternate")) {
+          if (rule.variant === "last") vials.reverse();
+          if (rule.variant === "alternate") {
             const rest = [...vials];
             vials.length = 0;
             while (rest.length) {

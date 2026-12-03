@@ -98,7 +98,6 @@ export function ActiveExpert({
         >
           <ManualReader
             number={manual.number}
-            kind={manual.kind}
             revision={manual.revision}
             manual={manual.manual}
             progress={manual.progress}

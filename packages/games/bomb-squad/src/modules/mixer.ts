@@ -91,7 +91,9 @@ export function projectMixerDefuser(state: MixerState) {
 }
 export function projectMixerExpert(state: MixerState) {
   return {
+    kind: "mixer" as const,
     priority: [...state.priority],
+    variant: state.variant,
     units: state.units,
     required: state.required,
     rule:
