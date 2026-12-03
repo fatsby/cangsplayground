@@ -1,3 +1,4 @@
+import { MAX_PLAYERS_PER_LOBBY } from "@cangsplayground/core";
 import type { Config } from "./config";
 import { difficultyFor } from "./lifecycle";
 import { generateBomb } from "./modules/generation";
@@ -61,7 +62,7 @@ export function startSession(
     !groups.length ||
     new Set(groups.map((g) => g.id)).size !== groups.length ||
     new Set(players).size !== players.length ||
-    groups.some((g) => g.roster.length > config.maxTeamSize)
+    players.length > MAX_PLAYERS_PER_LOBBY
   )
     throw new Error("Invalid team roster");
   return {

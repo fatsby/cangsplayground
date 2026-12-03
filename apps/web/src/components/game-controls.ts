@@ -1,15 +1,4 @@
-import type { C2SPayload, GameSessionView, GroupGameView, LobbyView } from "@cangsplayground/core";
-import { teamSizeError } from "@cangsplayground/game-bomb-squad";
-export function prepareTeamSizeError(view: LobbyView): string | null {
-  if (view.game?.gameId !== "bomb-squad" || view.game.stage !== "CONFIGURING") return null;
-  const max = view.game.config?.maxTeamSize;
-  return typeof max === "number"
-    ? teamSizeError(
-        max,
-        view.groups.map((g) => g.playerIds.length),
-      )
-    : null;
-}
+import type { C2SPayload, GameSessionView, GroupGameView } from "@cangsplayground/core";
 export type Control = C2SPayload<"game:control">["cmd"];
 export function supportsControl(cmd: Control, session: GameSessionView): boolean {
   return !session.unsupportedControls?.some((unsupported) => unsupported === cmd);

@@ -1,3 +1,4 @@
+import { MAX_PLAYERS_PER_LOBBY } from "@cangsplayground/core";
 import type { Difficulty } from "./scoring";
 import type { Rng } from "./teams";
 
@@ -56,7 +57,7 @@ export function bombShape(
   rosterSize: number,
   timers: Record<Difficulty | "extra", number>,
 ) {
-  if (!Number.isInteger(rosterSize) || rosterSize < 2 || rosterSize > 8)
+  if (!Number.isInteger(rosterSize) || rosterSize < 2 || rosterSize > MAX_PLAYERS_PER_LOBBY)
     throw new Error("Invalid roster");
   const base = { easy: 3, medium: 4, hard: 5 }[difficulty];
   const modules = Math.max(base, rosterSize - 1);

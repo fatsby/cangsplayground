@@ -1,3 +1,5 @@
+import { shuffle } from "@cangsplayground/core";
+
 export type Rng = () => number;
 export interface ModuleSummary {
   id: string;
@@ -44,6 +46,11 @@ export function assignModules(experts: string[], modules: ModuleSummary[], rng: 
     modules.some((m) => !Number.isFinite(m.complexity) || m.complexity < 0)
   )
     throw new Error("Invalid assignment");
+  // With one module per Expert, every matching has the same load distribution.
+  if (modules.length === experts.length) {
+    const owners = shuffle(experts, { next: rng, int: (max) => Math.floor(rng() * max) });
+    return modules.map((module, index) => ({ moduleId: module.id, expertId: owners[index]! }));
+  }
   const low = Math.floor(modules.length / experts.length);
   const high = Math.ceil(modules.length / experts.length);
   const counts = experts.map(() => 0);

@@ -40,7 +40,6 @@ import { HostGame } from "../components/HostGame";
 import {
   canControl,
   mainControl,
-  prepareTeamSizeError,
   supportsControl,
   type Control,
 } from "../components/game-controls";
@@ -195,8 +194,7 @@ export default function Host() {
   const canPrepare = selected?.wholeLobby
     ? (view?.players.length ?? 0) >= selected.minPlayersPerGroup
     : !!view?.groups.length &&
-      view.groups.every((g) => g.playerIds.length >= (selected?.minPlayersPerGroup ?? 1)) &&
-      !prepareTeamSizeError(view);
+      view.groups.every((g) => g.playerIds.length >= (selected?.minPlayersPerGroup ?? 1));
   return (
     <SessionBoundary code={code} error={error}>
       <MobileToaster />
@@ -404,9 +402,6 @@ export default function Host() {
               !allGroupsFinished(game.groups) &&
               !(game.stage === "ACTIVE" && gameViews[game.gameId]?.HostSessionPanel) && (
                 <div className="host-fixed-controls">
-                  {tab !== "game" && prepareTeamSizeError(view) && (
-                    <p className="cp-error">{prepareTeamSizeError(view)}</p>
-                  )}
                   <Button
                     variant="primary"
                     disabled={

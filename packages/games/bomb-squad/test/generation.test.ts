@@ -1,3 +1,4 @@
+import { MAX_PLAYERS_PER_LOBBY } from "@cangsplayground/core";
 import { describe, expect, it } from "vitest";
 import { generateBomb } from "../src/modules/generation";
 import { generateWire, cutWire } from "../src/modules/wire";
@@ -31,6 +32,24 @@ describe("bomb generation", () => {
     expect(new Set(result.modules.map((m) => JSON.stringify(m.puzzle.state))).size).toBeGreaterThan(
       1,
     );
+  });
+  it("assigns every expert in a team occupying the full lobby", () => {
+    const roster = Array.from({ length: MAX_PLAYERS_PER_LOBBY }, (_, index) => `p${index}`);
+    const [defuser, ...experts] = roster;
+    const bomb = generateBomb(
+      {
+        pool: ["wire", "keypad", "battery", "maze", "mixer"],
+        roster,
+        defuser: defuser!,
+        difficulty: "easy",
+        timers: { easy: 360, medium: 420, hard: 480, extra: 60 },
+        id: "full-lobby",
+      },
+      rng(9),
+    );
+
+    expect(bomb.modules).toHaveLength(experts.length);
+    expect(new Set(bomb.modules.map((module) => module.owner))).toEqual(new Set(experts));
   });
   it("rejects an empty pool and invalid role membership instead of silently changing difficulty", () => {
     const input = {

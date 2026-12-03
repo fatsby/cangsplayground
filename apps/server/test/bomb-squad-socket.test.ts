@@ -2,6 +2,7 @@ import { afterEach, expect, it } from "vitest";
 import { io, type Socket } from "socket.io-client";
 import {
   applyPatch,
+  MAX_PLAYERS_PER_LOBBY,
   type Ack,
   type C2SEventName,
   type C2SPayload,
@@ -12,6 +13,7 @@ import {
 } from "@cangsplayground/core";
 import bombSquad from "../../../packages/games/bomb-squad/src/index";
 import type { Session } from "../../../packages/games/bomb-squad/src/session";
+import type { projectSession } from "../../../packages/games/bomb-squad/src/session-view";
 import { registry } from "../src/games/registry.js";
 import { createServer } from "../src/index.js";
 
@@ -61,77 +63,171 @@ async function connect(url: string) {
   });
   return { socket, state };
 }
-it.each([6, 8, 9])(
-  "rejects a team of %i before preparing and recovers after splitting it",
-  async (count) => {
+it.each([
+  { count: 3, sizes: [3] },
+  { count: 6, sizes: [6] },
+  { count: 10, sizes: [10] },
+  { count: 9, sizes: [6, 3] },
+  { count: MAX_PLAYERS_PER_LOBBY, sizes: [MAX_PLAYERS_PER_LOBBY] },
+])(
+  "plays consecutive bombs with default settings and team sizes $sizes",
+  async ({ count, sizes }) => {
+    let now = 1000000;
     registry.set(bombSquad.id, bombSquad);
-    server = await createServer({ seed: 9 });
-    const url = await server.listen(43517, "127.0.0.1");
+    server = await createServer({ now: () => now, seed: 9 });
+    const url = await server.listen(0, "127.0.0.1");
     const host = await connect(url);
     const lobbyInfo = await ok(host.socket, "lobby:create", {});
     await ok(host.socket, "host:attach", lobbyInfo);
+    const players: (Awaited<ReturnType<typeof connect>> & { playerId: string })[] = [];
     for (let i = 0; i < count; i++) {
       const player = await connect(url);
-      await ok(player.socket, "lobby:join", { code: lobbyInfo.code, name: `P${i}` });
+      const { playerId } = await ok(player.socket, "lobby:join", {
+        code: lobbyInfo.code,
+        name: `P${i}`,
+      });
+      players.push({ ...player, playerId });
     }
-    await ok(host.socket, "groups:assign", { mode: "count", value: 1, commandId: "groups" });
-    await ok(host.socket, "game:select", { gameId: "bomb-squad", commandId: "game" });
-    const result = await send(host.socket, "game:control", {
-      cmd: "prepare",
-      commandId: "prepare",
-    });
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "GROUPS_TOO_SMALL",
-        message:
-          "Each Bomb Squad team can have at most 5 players. Split the teams or save a larger maximum team size in game settings.",
-      },
+    if (count === MAX_PLAYERS_PER_LOBBY) {
+      const extra = await connect(url);
+      expect(
+        await send(extra.socket, "lobby:join", { code: lobbyInfo.code, name: "Extra" }),
+      ).toMatchObject({ ok: false, error: { code: "LOBBY_FULL" } });
+    }
+    await ok(host.socket, "groups:assign", {
+      mode: "count",
+      value: sizes.length,
+      commandId: "groups",
     });
     const lobby = server.manager.get(lobbyInfo.code);
-    expect(lobby.game!.stage).toBe("CONFIGURING");
-    expect(lobby.game!.groups).toEqual([]);
-    expect(lobby.game!.shared).toBeNull();
-    await ok(host.socket, "groups:assign", { mode: "count", value: 2, commandId: "split" });
-    await ok(host.socket, "game:control", { cmd: "prepare", commandId: "retry" });
-    expect((lobby.game!.shared as Session).teams.map((team) => team.phase)).toEqual([
-      "volunteer",
-      "volunteer",
-    ]);
+    if (sizes.length === 2) {
+      const [first, second] = lobby.groups;
+      await ok(host.socket, "groups:move", {
+        playerId: second!.playerIds[0]!,
+        toGroupId: first!.id,
+        commandId: "move",
+      });
+    }
+    const groups = structuredClone(lobby.groups);
+    expect(groups.map((group) => group.playerIds.length)).toEqual(sizes);
+    await ok(host.socket, "game:select", { gameId: "bomb-squad", commandId: "game" });
+    expect(lobby.game!.config).toEqual(bombSquad.defaultConfig);
+    expect(
+      await send(host.socket, "game:control", { cmd: "prepare", commandId: "prepare" }),
+    ).toMatchObject({
+      ok: true,
+    });
+    const game = lobby.game!;
+    const session = () => game.shared as Session;
+    expect(game.stage).toBe("ACTIVE");
+    expect(session().teams.map((team) => team.phase)).toEqual(sizes.map(() => "volunteer"));
+    expect(
+      await send(host.socket, "game:control", { cmd: "start", commandId: "generic-start" }),
+    ).toMatchObject({ ok: false, error: { code: "INVALID_STATE" } });
+
+    const defusers = groups.map((group) =>
+      players.find((player) => player.playerId === group.playerIds[0])!,
+    );
+    const volunteer = (player: (typeof players)[number], attempt: number) =>
+      ok(player.socket, "game:action", {
+        type: "bomb:volunteer",
+        payload: { actionId: `pick-${attempt}`, attempt, willing: true },
+      });
+    await Promise.all(defusers.map((player) => volunteer(player, 0)));
+    now += 10000;
+    lobby.settleSharedDeadlines();
+    expect(session().teams.map((team) => team.phase)).toEqual(sizes.map(() => "reveal"));
+    expect(session().teams.map((team) => team.defuser)).toEqual(
+      defusers.map((player) => player.playerId),
+    );
+    now += 5000;
+    lobby.settleSharedDeadlines();
+
+    function expectActiveTeam(index: number, attempt: number) {
+      const { playerIds } = groups[index]!;
+      const defuser = defusers[index]!.playerId;
+      const team = session().teams[index]!;
+      expect(team).toMatchObject({ phase: "active", attempt, defuser });
+      expect(new Set(team.roster)).toEqual(new Set(playerIds));
+      expect(new Set(team.bomb!.modules.map((module) => module.owner))).toEqual(
+        new Set(playerIds.filter((id) => id !== defuser)),
+      );
+    }
+    groups.forEach((_, index) => expectActiveTeam(index, 1));
+    expect(lobby.groups).toEqual(groups);
+
+    const defuser = defusers[0]!;
+    const expert = players.find((player) => player.playerId === groups[0]!.playerIds[1])!;
+    const viewTeam = (player: (typeof players)[number]) =>
+      (player.state.view?.game?.shared as ReturnType<typeof projectSession> | undefined)?.teams[0];
+    await expect
+      .poll(() => viewTeam(defuser))
+      .toMatchObject({ phase: "active", role: "defuser", modules: expect.any(Array) });
+    await expect
+      .poll(() => viewTeam(expert))
+      .toMatchObject({
+        phase: "active",
+        role: "expert",
+        manuals: expect.arrayContaining([expect.any(Object)]),
+      });
+
+    now = session().teams[0]!.deadline!;
+    lobby.settleSharedDeadlines();
+    expect(session().teams[0]!.phase).toBe("result");
+    await ok(defuser.socket, "game:action", {
+      type: "bomb:next",
+      payload: { actionId: "next-bomb", attempt: 1 },
+    });
+    expect(session().teams[0]!.phase).toBe("volunteer");
+    await volunteer(defuser, 1);
+    now += 15000;
+    lobby.settleSharedDeadlines();
+    expectActiveTeam(0, 2);
+    expect(lobby.groups).toEqual(groups);
   },
 );
 
-it("uses saved team size when preparing and preserves other error cases", async () => {
+it("keeps Prepare host-only and enforces group minimums and game state", async () => {
   registry.set(bombSquad.id, bombSquad);
   server = await createServer({ seed: 9 });
-  const url = await server.listen(43517, "127.0.0.1");
+  const url = await server.listen(0, "127.0.0.1");
   const host = await connect(url);
   const lobbyInfo = await ok(host.socket, "lobby:create", {});
   await ok(host.socket, "host:attach", lobbyInfo);
-  const players = [];
-  for (let i = 0; i < 6; i++) {
-    const player = await connect(url);
-    await ok(player.socket, "lobby:join", { code: lobbyInfo.code, name: `P${i}` });
-    players.push(player);
-  }
+  const first = await connect(url);
+  const second = await connect(url);
+  await ok(first.socket, "lobby:join", { code: lobbyInfo.code, name: "First" });
+  await ok(second.socket, "lobby:join", { code: lobbyInfo.code, name: "Second" });
   await ok(host.socket, "game:select", { gameId: "bomb-squad", commandId: "game" });
-  const noGroups = await send(host.socket, "game:control", {
-    cmd: "prepare",
-    commandId: "no-groups",
+  const prepare = (client: Client, commandId: string) =>
+    send(client, "game:control", { cmd: "prepare", commandId });
+  expect(await prepare(host.socket, "no-groups")).toMatchObject({
+    ok: false,
+    error: { code: "GROUPS_TOO_SMALL" },
   });
-  expect(noGroups.ok).toBe(false);
-  const unauthorized = await send(players[0]!.socket, "game:control", {
-    cmd: "prepare",
-    commandId: "forged",
+  expect(await prepare(first.socket, "forged")).toMatchObject({
+    ok: false,
+    error: { code: "UNAUTHORIZED" },
   });
-  expect(unauthorized.ok ? null : unauthorized.error.code).toBe("UNAUTHORIZED");
-  await ok(host.socket, "groups:assign", { mode: "count", value: 1, commandId: "groups" });
-  await ok(host.socket, "game:configure", { config: { maxTeamSize: 6 }, commandId: "config" });
-  await ok(host.socket, "game:control", { cmd: "prepare", commandId: "prepare" });
+  await ok(host.socket, "game:control", { cmd: "exit", commandId: "exit" });
+  await ok(host.socket, "groups:assign", {
+    mode: "count",
+    value: 2,
+    commandId: "singleton-groups",
+  });
+  await ok(host.socket, "game:select", { gameId: "bomb-squad", commandId: "game-again" });
+  expect(await prepare(host.socket, "too-small")).toMatchObject({
+    ok: false,
+    error: { code: "GROUPS_TOO_SMALL" },
+  });
+  await ok(host.socket, "groups:assign", { mode: "count", value: 1, commandId: "pair" });
+  expect(await prepare(host.socket, "prepare")).toMatchObject({ ok: true });
   const lobby = server.manager.get(lobbyInfo.code);
-  expect((lobby.game!.shared as Session).teams[0]!.phase).toBe("volunteer");
-  const again = await send(host.socket, "game:control", { cmd: "prepare", commandId: "again" });
-  expect(again.ok ? null : again.error.code).toBe("INVALID_STATE");
+  expect((lobby.game!.shared as Session).teams[0]!.phase).toBe("waiting");
+  expect(await prepare(host.socket, "already-prepared")).toMatchObject({
+    ok: false,
+    error: { code: "INVALID_STATE" },
+  });
 });
 
 it("protects token reclaim and filters actual Socket.IO payloads after reconnect", async () => {

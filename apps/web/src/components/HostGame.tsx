@@ -14,13 +14,7 @@ import {
 import { gameViews } from "../games/registry";
 import { ConfigForm } from "./ConfigForm";
 import { HostGameVotePanel } from "./game-vote/HostGameVotePanel";
-import {
-  canControl,
-  mainControl,
-  prepareTeamSizeError,
-  supportsControl,
-  type Control,
-} from "./game-controls";
+import { canControl, mainControl, supportsControl, type Control } from "./game-controls";
 export function HostGame({
   view,
   busy,
@@ -137,7 +131,6 @@ export function HostGame({
             : `Each group needs at least ${minPlayers} ${minPlayers === 1 ? "player" : "players"}. Make groups first.`}
         </p>
       )}
-      {prepareTeamSizeError(view) && <p className="cp-error">{prepareTeamSizeError(view)}</p>}
       {game.stage === "ACTIVE" &&
         (SessionPanel ? (
           <SessionPanel

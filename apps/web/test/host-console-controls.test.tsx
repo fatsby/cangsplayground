@@ -107,7 +107,7 @@ it("removes fixed game controls once every team is finished", async () => {
   expect(container.querySelector(".host-fixed-controls")).toBeNull();
 });
 
-it("blocks oversized Bomb Squad teams using saved settings and permits them after saving", async () => {
+it("offers Prepare for an already assigned Bomb Squad team of six with default settings", async () => {
   const lobby = spyLobby();
   lobby.groups = [
     { id: "g1", index: 0, name: "Team Red", playerIds: ["1", "2", "3", "4", "5", "6"] },
@@ -133,18 +133,11 @@ it("blocks oversized Bomb Squad teams using saved settings and permits them afte
   ];
   await renderHost(lobby);
   const main = container.querySelector<HTMLButtonElement>(".host-fixed-controls button")!;
-  expect(main.disabled).toBe(true);
-  expect(container.textContent).toContain("at most 5 players");
-  await act(async () =>
-    useLobbyStore
-      .getState()
-      .sync({
-        ...lobby,
-        game: { ...lobby.game!, config: { ...bombSquad.defaultConfig, maxTeamSize: 6 } },
-      }),
-  );
+  expect(main.textContent).toContain("Prepare");
   expect(main.disabled).toBe(false);
   expect(container.textContent).not.toContain("at most 5 players");
+  await act(async () => main.click());
+  expect(hostCommand).toHaveBeenCalledWith("game:control", { cmd: "prepare" });
 });
 
 it.each(["PREP", "PITCH"] as const)(

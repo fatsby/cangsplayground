@@ -74,7 +74,7 @@ export function HostConfigForm({
     <form className="bs-host-config" onSubmit={submit} noValidate>
       <div className="config-grid">
         {numeric("minTeamSize", "Minimum team size", 2, 8)}
-        {numeric("maxTeamSize", "Maximum team size", 2, 8)}
+        {numeric("maxTeamSize", "Maximum team size for late joins", 2, 8)}
         <label>
           Difficulty
           <select
