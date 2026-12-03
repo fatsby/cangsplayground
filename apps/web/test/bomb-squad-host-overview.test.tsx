@@ -39,7 +39,7 @@ async function renderHost(offlineId: string | null) {
   };
 }
 
-it("shows the team card with phase, counters and the defused total, and keeps unsupported controls disabled", async () => {
+it("shows the team card with phase, counters and the defused total, and enables controls during play", async () => {
   const { el, done } = await renderHost(null);
   const card = el.querySelector('[aria-label="Team Alpha"]')!;
   expect(card.textContent).toContain("DEFUSING");
@@ -48,9 +48,9 @@ it("shows the team card with phase, counters and the defused total, and keeps un
   expect(el.textContent).toContain("Bombs defused");
   const disabled = (label: string) =>
     [...el.querySelectorAll("button")].find((button) => button.textContent === label)!.disabled;
-  expect(disabled("Pause all")).toBe(true);
-  expect(disabled("End session")).toBe(true);
-  expect(disabled("Pause")).toBe(true);
+  expect(disabled("Pause all")).toBe(false);
+  expect(disabled("End session")).toBe(false);
+  expect(disabled("Pause")).toBe(false);
   expect(el.querySelector(".tcard.alert")).toBeNull();
   await done();
 });
