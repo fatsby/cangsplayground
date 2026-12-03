@@ -1,15 +1,13 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { HudIcon } from "./icons";
-import { DecisionTree } from "./manual-tree";
+import type { projectModuleExpert } from "../modules/registry";
 import { MazeWallMap } from "./maze-wall-map";
 import { PriorityTable } from "./manual-tables";
 import type { ModuleKind as Kind, ModuleProgress as Progress } from "./module-meta";
 import "./base.css";
 import "./manual.css";
 
-export type Manual =
-  | { width: number; height: number; walls: string[] }
-  | { priority: string[]; rule: string; required?: number; units?: number };
+export type Manual = ReturnType<typeof projectModuleExpert>;
 const labels: Record<Kind, string> = {
   wire: "WIRE CUTTING",
   keypad: "KEYPAD",
@@ -18,22 +16,36 @@ const labels: Record<Kind, string> = {
   mixer: "CHEMICAL MIXER",
 };
 const phrases: Record<Kind, string[]> = {
-  wire: ["Which color is highest?", "Is that the uppermost strip?"],
-  keypad: ["Which symbols can you see?", "Which key is next?"],
-  battery: ["Is the unit on or off?", "Which color has priority?"],
+  wire: ["Read me the wires from top to bottom.", "Where are the wires of that color?"],
+  keypad: ["Read me the symbol names.", "Did that symbol get a check mark?"],
+  battery: ["Read me each switch letter and color.", "Which switch did you flip first?"],
   maze: [
     "Where are you? Give me the letter and number.",
     "Move right twice, then down.",
     "Stop — that way is blocked.",
   ],
-  mixer: ["Which vial has priority?", "How many units should I pour?"],
+  mixer: ["Read me the bottle letters and colors.", "Read me the POUR button before tapping."],
 };
-/** Wording of the generic decision diagram for each module type; the rule itself is server-authored. */
-const flow: Record<Exclude<Kind, "maze">, { question: string; done: string }> = {
-  wire: { question: "Any strip still intact?", done: "Module done" },
-  keypad: { question: "Any key left to press?", done: "Module done" },
-  battery: { question: "Any toggle left to do?", done: "Module done" },
-  mixer: { question: "Layers still to pour?", done: "Seal and submit" },
+const mixerOrder = {
+  first: "Read from top to bottom.",
+  last: "Read from bottom to top.",
+  alternate: "Pick the highest remaining color, then the lowest remaining color. Repeat.",
+};
+const wireOrder = {
+  first: "Read down from the top. Choose the highest-priority color still intact.",
+  last: "Read up from the bottom. Choose the lowest-priority color still intact.",
+  bottom: "Read down from the top. Choose the highest-priority color still intact.",
+};
+
+const batteryOrder = {
+  priority: "Flip the highest-priority colors first. Read from top to bottom.",
+  reverse: "Flip the lowest-priority colors first. Read from bottom to top.",
+  lights: "Most lights first. If tied, choose the higher color in the table.",
+};
+const keypadOrder = {
+  first: "Read from top to bottom.",
+  last: "Read from bottom to top.",
+  alternate: "Start with the highest remaining symbol, then the lowest remaining symbol. Repeat.",
 };
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 2;
@@ -57,18 +69,18 @@ function StepPips({ progress }: { progress: Progress }) {
  */
 export function ManualReader({
   number,
-  kind,
+  revision,
   manual,
   progress,
 }: {
   number: number;
-  kind: Kind;
   revision: number;
   manual: Manual;
   progress: Progress;
 }) {
   const [zoom, setZoom] = useState(ZOOM_MIN);
-  const ruled = kind === "maze" ? null : kind;
+  const kind = "walls" in manual ? "maze" : manual.kind;
+  const canZoom = kind === "maze" || kind === "mixer" || kind === "wire";
   return (
     <div className="bs-game">
       <div className="paper-body">
@@ -92,7 +104,7 @@ export function ManualReader({
               ) : null}
             </span>
           </div>
-          {kind !== "keypad" && kind !== "battery" && (
+          {canZoom && (
             <div className="zoom" role="group" aria-label="Zoom">
               <button
                 aria-label="Zoom out"
@@ -110,59 +122,28 @@ export function ManualReader({
           )}
         </div>
         {"walls" in manual ? (
-          <div className="sheet">
+          <div className="sheet manual-map">
             <h3>
               <HudIcon name="maze" /> WALL MAP · UP = SCREEN TOP
             </h3>
+            <p className="map-prompt">
+              <b>Read me NOW and EXIT.</b>
+            </p>
             <MazeWallMap
               width={manual.width}
               height={manual.height}
               walls={manual.walls}
               zoom={zoom}
             />
-            <p className="hint">━ wall · · open cell. Ask for the Defuser's position and exit.</p>
+            <p className="hint">━ wall · · open cell</p>
+            <p className="map-check">
+              Report any red bar or blocked cell. Confirm your coordinates after each group of
+              moves.
+            </p>
           </div>
-        ) : ruled ? (
-          <>
-            <div className="sheet">
-              <h3>
-                <HudIcon
-                  name={
-                    kind === "wire"
-                      ? "wires"
-                      : kind === "keypad"
-                        ? "keys"
-                        : kind === "battery"
-                          ? "batt"
-                          : "mix"
-                  }
-                />
-                DECISION TREE
-              </h3>
-              <DecisionTree
-                question={flow[ruled].question}
-                rule={manual.rule}
-                done={flow[ruled].done}
-                zoom={zoom}
-              />
-              <p className="hint">Tap a box to pencil-mark it. Marks are yours only.</p>
-            </div>
-            <div className="sheet">
-              <h3>
-                <HudIcon name="layers" />
-                PRIORITY TABLE · HIGHEST FIRST
-              </h3>
-              <PriorityTable kind={ruled} priority={manual.priority} units={manual.units} />
-              {manual.required !== undefined && (
-                <p className="hint">
-                  {kind === "mixer"
-                    ? `${manual.required} pours of ${manual.units}u each (fictional units).`
-                    : `${manual.required} steps in total.`}
-                </p>
-              )}
-            </div>
-          </>
-        ) : null}
+        ) : (
+          <RuleSheets key={revision} manual={manual} zoom={zoom} />
+        )}
         <details className="phrases">
           <summary>
             <HudIcon name="users" /> USEFUL PHRASES
@@ -175,5 +156,108 @@ export function ManualReader({
         </details>
       </div>
     </div>
+  );
+}
+
+type PriorityManual = Exclude<Manual, { walls: string[] }>;
+
+interface ManualInstructions {
+  target?: string;
+  ask: string;
+  title: string;
+  direction: string;
+  beforeOrder?: string;
+  afterOrder?: ReactNode;
+  finish?: ReactNode;
+}
+
+function getInstructions(manual: PriorityManual): ManualInstructions {
+  switch (manual.kind) {
+    case "mixer":
+      return {
+        target: `MAKE EXACTLY ${manual.required} POURS · ${manual.units}u EACH`,
+        ask: "Read me each bottle's letter and color.",
+        title: "POUR ORDER",
+        beforeOrder: "Use only the colors on the shelf, once each.",
+        direction: mixerOrder[manual.variant],
+        finish: (
+          <>
+            <p>
+              Set <b>{manual.units}u</b> and tap <b>POUR</b> once per bottle.
+            </p>
+            <p>
+              After <b>{manual.required} pours</b>, tap <b>SEAL &amp; SUBMIT</b>.
+            </p>
+          </>
+        ),
+      };
+    case "wire":
+      return {
+        target: `CUT EXACTLY ${manual.required} WIRES`,
+        ask: "Read me the wire colors from top to bottom.",
+        title: "CUT ORDER",
+        direction: wireOrder[manual.variant],
+        afterOrder: (
+          <>
+            <b>SAME COLOR</b> · Cut the {manual.variant === "bottom" ? "bottommost" : "topmost"}{" "}
+            intact wire of that color.
+          </>
+        ),
+        finish: (
+          <p>
+            Stop after <b>{manual.required} cuts</b>, even if wires remain.
+          </p>
+        ),
+      };
+    case "battery":
+      return {
+        target: `MAKE ${manual.required} SWITCH FLIPS`,
+        ask:
+          manual.variant === "lights"
+            ? "Read me each switch letter, color, and how many lights are on."
+            : "Read me each switch letter and color.",
+        title: "SWITCH ORDER",
+        direction: batteryOrder[manual.variant],
+        afterOrder: "Flip each switch once in that order.",
+        finish: manual.repeatFirst && (
+          <p>
+            <b>LAST STEP</b> · Flip the first switch again.
+          </p>
+        ),
+      };
+    case "keypad":
+      return {
+        ask: "Ask which symbols are visible.",
+        title: "KEY ORDER",
+        direction: keypadOrder[manual.variant],
+        beforeOrder: "Press each visible symbol once.",
+        afterOrder: "Call by symbol. Keys may move after a correct press.",
+      };
+  }
+}
+
+function RuleSheets({ manual, zoom }: { manual: PriorityManual; zoom: number }) {
+  const { kind, priority } = manual;
+  const { target, ask, title, direction, beforeOrder, afterOrder, finish } =
+    getInstructions(manual);
+  return (
+    <>
+      <section className="sheet manual-brief">
+        {target && <p className="manual-target">{target}</p>}
+        <h3>1 · ASK</h3>
+        <p>{ask}</p>
+      </section>
+      <section className="sheet manual-lookup" style={{ fontSize: `${zoom}rem` }}>
+        <h3>
+          <HudIcon name="layers" />2 · {title} · TOP = HIGHEST
+        </h3>
+        {beforeOrder && <p>{beforeOrder}</p>}
+        <p className="manual-direction">{direction}</p>
+        {afterOrder && <p className="manual-callout">{afterOrder}</p>}
+        <PriorityTable kind={kind} priority={priority} />
+        <p className="hint">Tap a row to pencil-mark it.</p>
+      </section>
+      {finish && <div className="sheet manual-finish">{finish}</div>}
+    </>
   );
 }

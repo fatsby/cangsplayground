@@ -72,9 +72,13 @@ export function projectBatteryDefuser(state: BatteryState) {
   };
 }
 export function projectBatteryExpert(state: BatteryState) {
+  const repeatFirst = state.steps.length > state.units.length;
   return {
+    kind: "battery" as const,
     priority: [...state.priority],
+    variant: state.variant,
     required: state.steps.length,
-    rule: `Toggle each unit ${state.variant === "reverse" ? "in reverse color priority order" : state.variant === "lights" ? "with most lights first, breaking ties by color priority" : "in color priority order"}${state.steps.length > state.units.length ? ", then toggle the first unit again" : ""}.`,
+    repeatFirst,
+    rule: `Toggle each unit ${state.variant === "reverse" ? "in reverse color priority order" : state.variant === "lights" ? "with most lights first, breaking ties by color priority" : "in color priority order"}${repeatFirst ? ", then toggle the first unit again" : ""}.`,
   };
 }

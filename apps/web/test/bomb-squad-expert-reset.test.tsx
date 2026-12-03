@@ -3,6 +3,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 import {
+  generateWire,
+  projectWireExpert,
+} from "../../../packages/games/bomb-squad/src/modules/wire";
+import {
   ActiveExpert,
   type ExpertManual,
 } from "../../../packages/games/bomb-squad/src/views/active-expert";
@@ -17,7 +21,7 @@ it("announces a replaced assigned manual and clears its local pencil marks", asy
     revision: 1,
     number: 1,
     kind: "wire",
-    manual: { priority: ["red", "blue"], rule: "highest-priority uppermost" },
+    manual: projectWireExpert(generateWire("easy", () => 0.1)),
     progress: { solved: false },
   };
   const render = (revision: number) => (
@@ -36,12 +40,12 @@ it("announces a replaced assigned manual and clears its local pencil marks", asy
     />
   );
   await act(async () => root.render(render(1)));
-  const node = el.querySelector<SVGGElement>('[role="button"]')!;
-  await act(async () => node.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  const node = el.querySelector<HTMLButtonElement>(".manual-row")!;
+  await act(async () => node.click());
   expect(node.getAttribute("aria-pressed")).toBe("true");
   await act(async () => root.render(render(2)));
   expect(el.querySelector('[role="status"]')?.textContent).toContain("Manual 01 was replaced");
-  expect(el.querySelector('[role="button"]')?.getAttribute("aria-pressed")).toBe("false");
+  expect(el.querySelector(".manual-row")?.getAttribute("aria-pressed")).toBe("false");
   await act(async () => root.unmount());
   el.remove();
   Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");

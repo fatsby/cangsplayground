@@ -66,7 +66,9 @@ export function projectWireDefuser(state: WireState) {
 }
 export function projectWireExpert(state: WireState) {
   return {
+    kind: "wire" as const,
     priority: [...state.priority],
+    variant: state.variant,
     rule: `Cut the ${state.variant === "last" ? "lowest-priority" : "highest-priority"} remaining color each time; if colors match, choose the ${state.variant === "bottom" ? "bottommost" : "uppermost"} strip.`,
     required: state.required,
   };

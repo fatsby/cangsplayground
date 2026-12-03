@@ -61,7 +61,9 @@ export function projectKeypadDefuser(state: KeypadState) {
 }
 export function projectKeypadExpert(state: KeypadState) {
   return {
+    kind: "keypad" as const,
     priority: [...state.priority],
+    variant: state.variant,
     rule:
       state.variant === "alternate"
         ? "Alternate the highest- and lowest-priority unused symbols, starting with highest. Symbols may move after a correct press."

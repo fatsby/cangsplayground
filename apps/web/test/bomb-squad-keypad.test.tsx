@@ -13,29 +13,29 @@ it("sends one direct key press and keeps completed identities disabled after shu
   await act(async () =>
     root.render(
       <KeypadWorkspace
-        state={{ layout: ["star", "moon"], completed: [], solved: false }}
+        state={{ layout: ["tri", "moon"], completed: [], solved: false }}
         onPress={press}
       />,
     ),
   );
   await act(async () =>
-    container.querySelector<HTMLButtonElement>('[aria-label="star key"]')!.click(),
+    container.querySelector<HTMLButtonElement>('[aria-label="Triangle key"]')!.click(),
   );
   expect(press).toHaveBeenCalledOnce();
-  expect(press).toHaveBeenCalledWith("star");
+  expect(press).toHaveBeenCalledWith("tri");
   await act(async () =>
     root.render(
       <KeypadWorkspace
         reducedMotion
-        state={{ layout: ["moon", "star"], completed: ["star"], solved: false }}
+        state={{ layout: ["moon", "tri"], completed: ["tri"], solved: false }}
         onPress={press}
       />,
     ),
   );
   expect(
-    container.querySelector<HTMLButtonElement>('[aria-label="star key, done"]')?.disabled,
+    container.querySelector<HTMLButtonElement>('[aria-label="Triangle key, done"]')?.disabled,
   ).toBe(true);
-  expect(container.querySelector('[aria-label="Input 1: star"]')).toBeTruthy();
+  expect(container.querySelector('[aria-label="Input 1: Triangle"]')).toBeTruthy();
   await act(async () => root.unmount());
   container.remove();
   Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
